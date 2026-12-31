@@ -35,7 +35,9 @@ export function zoned(tz, y, mo, d, min = 0) {
   }
   return t;
 }
-export const isWeekend = (city, ms) => (WEEKEND[city.iso] || [6, 0]).includes(parts(city.tz, ms).wd);
+export const weekendDays = city => WEEKEND[city.iso] || [6, 0];
+export const methodOf = (city, opt) => opt.method === 'auto' ? COUNTRY_METHOD[city.iso] || 'MuslimWorldLeague' : opt.method;
+export const isWeekend = (city, ms) => weekendDays(city).includes(parts(city.tz, ms).wd);
 
 let hijri;
 export function isRamadan(y, mo, d) {
@@ -48,7 +50,7 @@ const cache = new Map();
 export function prayerDay(city, y, mo, d, opt) {
   const key = [city.id, y, mo, d, opt.method, opt.asr].join();
   if (cache.has(key)) return cache.get(key);
-  const method = opt.method === 'auto' ? COUNTRY_METHOD[city.iso] || 'MuslimWorldLeague' : opt.method;
+  const method = methodOf(city, opt);
   const params = CalculationMethod[method]();
   params.madhab = (opt.asr === 'auto' ? HANAFI.has(city.iso) : opt.asr === 'hanafi') ? Madhab.Hanafi : Madhab.Shafi;
   const where = new Coordinates(city.lat, city.lng);

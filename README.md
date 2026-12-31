@@ -1,8 +1,12 @@
-# Between Prayers
+# Bayn Alsalawat · بين الصلوات
+
+**[Try it](https://ner0oz.github.io/bayn-alsalawat/)** · [بالعربية](https://ner0oz.github.io/bayn-alsalawat/ar/)
+
+<img src="docs/icon.svg" width="80" alt="">
 
 Pick a meeting time across cities that stays clear of everyone's prayer times.
 
-Add up to 8 cities, and it looks at every quarter hour of the day, skips each city's prayers and work hours, and suggests the best times. Drag the marker to try others, then share a link or copy a message with everyone's local time.
+Add up to 8 cities, and it looks at every quarter hour of the day, skips each city's prayers and work hours, and suggests the best times. Pick a day on the calendar and a time from the list, then share a link or copy a message with everyone's local time.
 
 - English and Arabic, with a right-to-left layout
 - Handles time zones, clock changes, Friday prayer (one hour) and Ramadan iftar (one hour)
@@ -14,10 +18,20 @@ Add up to 8 cities, and it looks at every quarter hour of the day, skips each ci
 | Folder | What it is |
 |---|---|
 | `docs/` | The website |
+| `docs/ar/` | The same website with an Arabic link preview |
+| `docs/widget.js` | A box other websites can add with one line |
 | `docs/embed/` | Compact version that can run inside a post on X |
 | `extension/` | Browser extension for Chrome, Edge and Firefox. It asks for no permissions |
 
 To try the extension: open `chrome://extensions` (or `edge://extensions`), turn on Developer mode, choose **Load unpacked** and pick the `extension` folder.
+
+## Add it to a website
+
+```html
+<script src="https://ner0oz.github.io/bayn-alsalawat/widget.js" data-cities="jeddah-sa"></script>
+```
+
+Optional: `data-lang="ar"`, `data-length="60"`, `data-visitor="no"` (do not add the visitor's own city) and `data-email="you@company.com"` (opens a ready email with the chosen time). The page also gets a `meeting:pick` event with the time.
 
 ## Build and test
 
@@ -37,4 +51,4 @@ Set `SITE` when building if the website address changes.
 
 ## Credits
 
-[adhan-js](https://github.com/batoulapps/adhan-js) (MIT) for prayer times, [city-timezones](https://www.npmjs.com/package/city-timezones) (MIT) for cities, and the [Readex Pro](https://fonts.google.com/specimen/Readex+Pro) font (OFL).
+[adhan-js](https://github.com/batoulapps/adhan-js) (MIT) for prayer times, [city-timezones](https://www.npmjs.com/package/city-timezones) (MIT) for cities, [Natural Earth](https://www.naturalearthdata.com/) (public domain) for Arabic city names, [country-flag-icons](https://gitlab.com/catamphetamine/country-flag-icons) (MIT) for flags, and the [Readex Pro](https://fonts.google.com/specimen/Readex+Pro) font (OFL).

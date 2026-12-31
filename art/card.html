@@ -1,10 +1,11 @@
 <!DOCTYPE html><meta charset=utf-8><link rel=stylesheet href="../docs/style.css"><style>
-:root{color-scheme:light}body{margin:0;background:#14213d;color:#fff;overflow:hidden}
-.c{height:100vh;padding:7vmin;display:flex;flex-direction:column;justify-content:space-between}
-.b{font-weight:600;font-size:4.6vmin}.h{font-size:9.4vmin;line-height:1.12;font-weight:600;max-width:15em}
-.r{display:grid;grid-template-columns:auto 1fr;gap:2.2vmin 3vmin;align-items:center;font-size:3.6vmin;position:relative}
-.s{height:8.5vmin;border-radius:1.4vmin;position:relative;overflow:hidden}.s i{position:absolute;top:0;bottom:0;background:#0b1328;width:2.4%}
-.s b{position:absolute;top:0;bottom:0;border:.7vmin solid #3ccb9b;border-radius:.9vmin;left:54.05%;width:2.5%;box-sizing:border-box}
-</style><div class=c><div class=b>Between Prayers &nbsp; بين الصلوات</div><div class=h>Find a meeting time that’s clear of everyone’s prayers</div><div class=r id=r></div></div>
-<script>const g=(a,b,c,d)=>`linear-gradient(to right,#33427a ${a-2}%,#f2a48c ${a+5}%,#a9d8f2 ${a+9}%,#a9d8f2 ${b}%,#f6cf83 ${c-3}%,#e67f5e ${c}%,#33427a ${d}%)`;
-r.innerHTML=[['Jeddah',23.7,64,74.6,80.8,[23.7,52,64.7,74.6,80.8]],['London',39.2,70,79.7,86.2,[39.2,63.2,70,79.7,86.2]],['Lahore',15,56,63.3,69.4,[15,42.2,56.6,63.3,69.4]]].map(x=>`<span>${x[0]}</span><div class=s style="background:${g(x[1],x[2],x[3],x[4])}">${x[5].map(p=>`<i style="left:${p}%"></i>`).join('')}<b></b></div>`).join('')</script>
+body{background:var(--page);color:var(--ink);overflow:hidden}
+.c{height:100vh;padding:7vmin;display:flex;flex-direction:column;justify-content:space-between;gap:4vmin}
+.b{font-weight:600;font-size:5vmin;display:flex;align-items:center;gap:2.5vmin}.b img{width:11vmin}.b small{font-weight:400;font-size:4.2vmin;color:var(--soft)}.h{font-size:9vmin;line-height:1.12;font-weight:600;max-width:12em;text-wrap:balance}
+.p{background:var(--hover);border-radius:3vmin;padding:2vmin 4vmin}.l{display:flex;align-items:center;gap:3vmin;padding:2.2vmin 0;font-size:5vmin;font-weight:600}
+.l img{width:8vmin;border-radius:.8vmin;outline:1px solid #fff2}.l img+span{flex:1}.l small{display:block;font-size:3.1vmin;font-weight:400;color:var(--soft)}
+</style><div class=c id=c></div><script>
+const ar=location.search.includes('ar');document.documentElement.dir=ar?'rtl':'ltr';
+const t=ar?['بين الصلوات','Bayn Alsalawat','حدّد موعد اجتماعك وتجنّب أوقات الصلاة',['جدة','1:00 م'],['لندن','10:00 ص'],['لاهور','3:00 م']]:['Bayn Alsalawat','بين الصلوات','Plan your meeting around prayer times',['Jeddah','1:00 PM'],['London','10:00 AM'],['Lahore','3:00 PM']];
+c.innerHTML='<div class=b><img src="../docs/icon.svg"><span>'+t[0]+'</span><small>'+t[1]+'</small></div><div class=h>'+t[2]+'</div><div class=p>'+['SA','GB','PK'].map((f,i)=>'<div class=l><img src="../node_modules/country-flag-icons/3x2/'+f+'.svg"><span>'+t[3+i][0]+'</span><span>'+t[3+i][1]+'</span></div>').join('')+'</div>';
+</script>

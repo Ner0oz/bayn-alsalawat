@@ -3,50 +3,49 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Between Prayers</title>
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#131817">
+<title>Bayn Alsalawat</title>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
 </head>
-<body class="popup" data-site="https://ner0oz.github.io/between-prayers/">
-<header><span class="brand" data-t="name">Between Prayers</span><button id="lang" type="button" data-t="other">العربية</button></header>
+<body class="popup" data-site="https://ner0oz.github.io/bayn-alsalawat/">
+<header><span class="brand"><img src="icon.svg" alt="" width="28" height="28"><span data-t="name">Bayn Alsalawat</span></span><button id="lang" type="button" data-t="other">العربية</button></header>
 <main>
-  <h1 id="verdict" aria-live="polite">Find a meeting time between prayers</h1>
-  <p id="sub">Pick a meeting time across cities that avoids everyone’s prayer times.</p>
-  <section class="panel">
-      <div id="track" role="slider" tabindex="0">
-        <p class="label" id="sharedLabel"></p>
-        <div class="band shared" id="shared"></div>
-        <div id="axis" aria-hidden="true"></div>
-      </div>
-      <div id="rows"></div>
-    <p class="legend" data-t="legend"></p>
-    <p id="notes" role="status"></p>
+  <h1 data-t="title">Plan your meeting around prayer times</h1>
+  <section>
+    <div id="cities"></div>
     <div class="search">
-      <label><span data-t="add">Add a city</span>
-        <input id="add" type="text" role="combobox" aria-expanded="false" aria-controls="hits" aria-autocomplete="list" autocomplete="off" autocapitalize="words" spellcheck="false"></label>
+      <input id="add" type="text" role="combobox" aria-label="Add a city" aria-expanded="false" aria-controls="hits" aria-autocomplete="list" autocomplete="off" autocapitalize="words" spellcheck="false">
       <ul id="hits" role="listbox" hidden></ul>
     </div>
   </section>
-  <div class="picks"><span class="label" data-t="suggest"></span><div id="picks"></div></div>
-  <div class="actions">
-    <button id="share" class="main" type="button" data-t="share"></button>
-    <button id="copy" type="button" data-t="copy"></button>
-    <a id="gcal" class="btn" target="_blank" rel="noopener" data-t="gcal"></a>
-  </div>
+  <section>
+    <div class="bar"><h2 id="month"></h2><button id="prev" class="nav" type="button"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button id="nextp" class="nav" type="button"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
+    <div id="days"></div>
+  </section>
+  <section>
+    <div class="bar"><h2 id="slotsZone"></h2><select id="len"><option value="15">15</option><option value="30">30</option><option value="45">45</option><option value="60">60</option><option value="90">90</option><option value="120">120</option></select></div>
+    <div id="slots"></div>
+    <p id="notes" role="status"></p>
+  </section>
+  <p id="verdict" class="sr" aria-live="polite"></p>
+  <button id="copy" class="btn main" type="button" data-t="copy"></button>
   <textarea id="fallback" readonly hidden></textarea>
-  <div class="fields">
-    <label><span data-t="date"></span><input id="date" type="date" required></label>
-    <label><span data-t="length"></span><select id="len"><option value="15">15</option><option value="30">30</option><option value="45">45</option><option value="60">60</option><option value="90">90</option><option value="120">120</option></select></label>
-    <label><span data-t="keep"></span><select id="keep"><option value="15">15</option><option value="20">20</option><option value="30">30</option><option value="45">45</option><option value="60">60</option></select></label>
-  </div>
-  <details class="more"><summary data-t="settings"></summary>
-    <div class="fields" style="margin-top:0">
+  <div class="links"><button id="share" class="text" type="button" data-t="share"></button><button id="cal" class="text" type="button" aria-expanded="false" aria-controls="calMenu" data-t="cal"></button></div>
+  <p id="picked" class="hint" role="status" data-t="picked" hidden></p>
+  <div id="calMenu" hidden><a id="gcal" class="chip" target="_blank" rel="noopener">Google</a><a id="office" class="chip" target="_blank" rel="noopener">Outlook</a><a id="outlook" class="chip" target="_blank" rel="noopener">Outlook.com</a><button id="ics" class="chip" type="button" data-t="ics"></button></div>
+  <details><summary data-t="settings"></summary>
+    <div class="fields">
+      <label><span data-t="date"></span><input id="date" type="date"></label>
+      <label><span data-t="keep"></span><select id="keep"><option value="15">15</option><option value="20">20</option><option value="30">30</option><option value="45">45</option><option value="60">60</option></select></label>
       <label><span data-t="method"></span><select id="method"></select></label>
       <label><span data-t="asr"></span><select id="asr"></select></label>
     </div>
+    <button id="site" class="chip" type="button" data-t="site"></button>
+    <p class="hint" data-t="note"></p>
   </details>
 </main>
-<footer><p data-t="note"></p></footer>
 <script src="app.js"></script>
 </body>
 </html>

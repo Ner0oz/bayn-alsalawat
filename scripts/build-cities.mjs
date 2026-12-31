@@ -1,6 +1,6 @@
 // Turns the city-timezones dataset (MIT) into a small list the page can search offline.
 import { createRequire } from 'node:module';
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 const require = createRequire(import.meta.url);
 const raw = require('city-timezones').cityMapping;
 
@@ -15,7 +15,10 @@ const EXTRA = [
 const ALIASES = {
   'makkah-sa': 'mecca', 'madinah-sa': 'medina', 'new-york-us': 'nyc', 'mumbai-in': 'bombay', 'kyiv-ua': 'kiev',
 };
+// Names from Natural Earth, made by import-names.mjs. The ones written here by hand win.
+const NAMES = JSON.parse(readFileSync(new URL('../data/names.json', import.meta.url), 'utf8'));
 const AR = {
+  'dawmat-al-jandal-sa': 'دومة الجندل', 'hechi-cn': 'خهتشي', 'pec-rs': 'بيتش', 'arak-ir': 'أراك', 'jianmen-cn': 'جيانغمن', 'shiyan-cn': 'شييان', 'zhuozhou-cn': 'تشوتشو', 'bose-cn': 'بايسه', 'sakhon-nakhon-th': 'ساخون ناخون', 'el-mansura-eg': 'المنصورة', 'hatay-tr': 'أنطاكيا', 'pyongsan-kp': 'بيونغسان', 'oak-park-us': 'أوك بارك', 'college-station-us': 'كوليدج ستيشن', 'hungnam-kp': 'هونغنام',
   'jeddah-sa': 'جدة', 'riyadh-sa': 'الرياض', 'makkah-sa': 'مكة المكرمة', 'madinah-sa': 'المدينة المنورة', 'dammam-sa': 'الدمام', 'al-khobar-sa': 'الخبر', 'dhahran-sa': 'الظهران', 'taif-sa': 'الطائف', 'tabuk-sa': 'تبوك', 'abha-sa': 'أبها', 'hail-sa': 'حائل', 'najran-sa': 'نجران', 'jizan-sa': 'جازان', 'buraydah-sa': 'بريدة', 'yanbu-sa': 'ينبع', 'jubail-sa': 'الجبيل', 'al-hofuf-sa': 'الهفوف',
   'dubai-ae': 'دبي', 'abu-dhabi-ae': 'أبوظبي', 'sharjah-ae': 'الشارقة', 'doha-qa': 'الدوحة', 'manama-bh': 'المنامة', 'kuwait-kw': 'الكويت', 'muscat-om': 'مسقط', 'sanaa-ye': 'صنعاء', 'aden-ye': 'عدن',
   'cairo-eg': 'القاهرة', 'alexandria-eg': 'الإسكندرية', 'amman-jo': 'عمّان', 'beirut-lb': 'بيروت', 'damascus-sy': 'دمشق', 'aleppo-sy': 'حلب', 'baghdad-iq': 'بغداد', 'basra-iq': 'البصرة', 'jerusalem-il': 'القدس', 'gaza-ps': 'غزة', 'ramallah-ps': 'رام الله', 'nablus-ps': 'نابلس', 'hebron-ps': 'الخليل',
@@ -44,7 +47,7 @@ for (const [name, iso, prov, lat, lng, tz] of rows) {
   const id = seen[base] === 1 ? base : `${base}-${seen[base]}`;
   let z = zones.indexOf(tz); if (z < 0) z = zones.push(tz) - 1;
   const showProv = count[slug(name) + '-' + iso] > 1 || ['US', 'CA'].includes(iso);
-  out.push([id, name, iso, showProv ? prov : '', +lat.toFixed(3), +lng.toFixed(3), z, AR[id] || '', ALIASES[id] || '']);
+  out.push([id, name, iso, showProv ? prov : '', +lat.toFixed(3), +lng.toFixed(3), z, AR[id] || NAMES[id]?.[0] || '', [ALIASES[id], NAMES[id]?.[1]].filter(Boolean).join(' | ')]);
 }
 const ids = new Set(out.map(o => o[0]));
 const missing = Object.keys(AR).filter(k => !ids.has(k));

@@ -1,22 +1,31 @@
 import { build } from 'esbuild';
-import { writeFileSync, mkdirSync, cpSync, rmSync } from 'node:fs';
-const SITE = process.env.SITE || 'https://ner0oz.github.io/between-prayers/';
+import { readFileSync, writeFileSync, mkdirSync, cpSync, rmSync } from 'node:fs';
+const SITE = process.env.SITE || 'https://ner0oz.github.io/bayn-alsalawat/';
+// Flags go inside app.js, so the page never asks a server for one country's flag.
+const used = [...new Set(JSON.parse(readFileSync('src/cities.json', 'utf8')).cities.map(c => c[2]))].sort();
+writeFileSync('src/flags.json', JSON.stringify(Object.fromEntries(used.map(c => [c, readFileSync(`node_modules/country-flag-icons/3x2/${c}.svg`, 'utf8')]))));
 await build({ entryPoints: ['src/app.js'], bundle: true, minify: true, target: 'es2021', charset: 'utf8', outfile: 'docs/app.js', legalComments: 'none' });
 
 const DESC = 'Pick a meeting time across cities that avoids everyone’s prayer times.';
-const track = `
-      <div id="track" role="slider" tabindex="0">
-        <p class="label" id="sharedLabel"></p>
-        <div class="band shared" id="shared"></div>
-        <div id="axis" aria-hidden="true"></div>
-      </div>
-      <div id="rows"></div>`;
+const chev = d => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+const len = `<select id="len">${[15, 30, 45, 60, 90, 120].map(n => `<option value="${n}">${n}</option>`).join('')}</select>`;
+const calendar = extra => `<section>
+    <div class="bar"><h2 id="month"></h2><button id="prev" class="nav" type="button">${chev('M15 5l-7 7 7 7')}</button><button id="nextp" class="nav" type="button">${chev('M9 5l7 7-7 7')}</button></div>
+    <div id="days"></div>
+  </section>
+  <section>
+    <div class="bar"><h2 id="slotsZone"></h2>${extra}</div>
+    <div id="slots"></div>
+    <p id="notes" role="status"></p>
+  </section>`;
 const head = (base, extra) => `<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Between Prayers</title>
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#131817">
+<title>Bayn Alsalawat</title>
 ${extra}<link rel="icon" href="${base}icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="${base}style.css">
 </head>`;
@@ -25,13 +34,13 @@ const social = `<meta name="description" content="${DESC}">
 <link rel="canonical" href="${SITE}">
 <meta property="og:type" content="website">
 <meta property="og:url" content="${SITE}">
-<meta property="og:title" content="Between Prayers">
+<meta property="og:title" content="Bayn Alsalawat: plan your meeting around prayer times">
 <meta property="og:description" content="${DESC}">
 <meta property="og:image" content="${SITE}card.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="player">
-<meta name="twitter:title" content="Between Prayers">
+<meta name="twitter:title" content="Bayn Alsalawat: plan your meeting around prayer times">
 <meta name="twitter:description" content="${DESC}">
 <meta name="twitter:image" content="${SITE}card-square.png">
 <meta name="twitter:player" content="${SITE}embed/">
@@ -40,39 +49,34 @@ const social = `<meta name="description" content="${DESC}">
 `;
 writeFileSync('docs/index.html', `${head('', social)}
 <body>
-<header><span class="brand" data-t="name">Between Prayers</span><button id="lang" type="button" data-t="other">العربية</button></header>
+<header><span class="brand"><img src="icon.svg" alt="" width="28" height="28"><span data-t="name">Bayn Alsalawat</span></span><button id="lang" type="button" data-t="other">العربية</button></header>
 <main>
-  <h1 id="verdict" aria-live="polite">Find a meeting time between prayers</h1>
-  <p id="sub">${DESC}</p>
-  <section class="panel">${track}
-    <p class="legend" data-t="legend"></p>
-    <p id="notes" role="status"></p>
+  <h1 data-t="title">Plan your meeting around prayer times</h1>
+  <section>
+    <div id="cities"></div>
     <div class="search">
-      <label><span data-t="add">Add a city</span>
-        <input id="add" type="text" role="combobox" aria-expanded="false" aria-controls="hits" aria-autocomplete="list" autocomplete="off" autocapitalize="words" spellcheck="false"></label>
+      <input id="add" type="text" role="combobox" aria-label="Add a city" aria-expanded="false" aria-controls="hits" aria-autocomplete="list" autocomplete="off" autocapitalize="words" spellcheck="false">
       <ul id="hits" role="listbox" hidden></ul>
     </div>
   </section>
-  <div class="picks"><span class="label" data-t="suggest"></span><div id="picks"></div></div>
-  <div class="actions">
-    <button id="share" class="main" type="button" data-t="share"></button>
-    <button id="copy" type="button" data-t="copy"></button>
-    <a id="gcal" class="btn" target="_blank" rel="noopener" data-t="gcal"></a>
-  </div>
+  ${calendar(len)}
+  <p id="verdict" class="sr" aria-live="polite"></p>
+  <button id="copy" class="btn main" type="button" data-t="copy"></button>
   <textarea id="fallback" readonly hidden></textarea>
-  <div class="fields">
-    <label><span data-t="date"></span><input id="date" type="date" required></label>
-    <label><span data-t="length"></span><select id="len">${[15, 30, 45, 60, 90, 120].map(n => `<option value="${n}">${n}</option>`).join('')}</select></label>
-    <label><span data-t="keep"></span><select id="keep">${[15, 20, 30, 45, 60].map(n => `<option value="${n}">${n}</option>`).join('')}</select></label>
-  </div>
-  <details class="more"><summary data-t="settings"></summary>
-    <div class="fields" style="margin-top:0">
+  <div class="links"><button id="share" class="text" type="button" data-t="share"></button><button id="cal" class="text" type="button" aria-expanded="false" aria-controls="calMenu" data-t="cal"></button></div>
+  <p id="picked" class="hint" role="status" data-t="picked" hidden></p>
+  <div id="calMenu" hidden><a id="gcal" class="chip" target="_blank" rel="noopener">Google</a><a id="office" class="chip" target="_blank" rel="noopener">Outlook</a><a id="outlook" class="chip" target="_blank" rel="noopener">Outlook.com</a><button id="ics" class="chip" type="button" data-t="ics"></button></div>
+  <details><summary data-t="settings"></summary>
+    <div class="fields">
+      <label><span data-t="date"></span><input id="date" type="date"></label>
+      <label><span data-t="keep"></span><select id="keep">${[15, 20, 30, 45, 60].map(n => `<option value="${n}">${n}</option>`).join('')}</select></label>
       <label><span data-t="method"></span><select id="method"></select></label>
       <label><span data-t="asr"></span><select id="asr"></select></label>
     </div>
+    <button id="site" class="chip" type="button" data-t="site"></button>
+    <p class="hint" data-t="note"></p>
   </details>
 </main>
-<footer><p data-t="note"></p></footer>
 <script src="app.js"></script>
 </body>
 </html>
@@ -80,15 +84,11 @@ writeFileSync('docs/index.html', `${head('', social)}
 
 const compact = (base, attrs, extra) => `${head(base, extra)}
 <body data-compact data-site="${SITE}"${attrs}>
-<header><span class="brand" data-t="name">Between Prayers</span><button id="lang" type="button" data-t="other">العربية</button></header>
+<header><span class="brand"><img src="${base}icon.svg" alt="" width="28" height="28"><span data-t="title">Plan your meeting around prayer times</span></span><button id="lang" type="button" data-t="other">العربية</button></header>
 <main>
-  <h1 id="verdict" aria-live="polite">Find a meeting time between prayers</h1>
-  <p id="sub">${DESC}</p>
-  <section class="panel">${track}
-    <p id="notes"></p>
-  </section>
-  <div id="picks"></div>
-  <div class="actions"><button id="next" type="button" data-t="next"></button><a id="open" class="btn main" target="_blank" rel="noopener" data-t="open"></a></div>
+  <section><div id="cities"></div></section>
+  ${calendar('')}
+  <a id="open" class="btn main" target="_blank" rel="noopener" data-t="open"></a>
 </main>
 <script src="${base}app.js"></script>
 </body>
@@ -97,14 +97,26 @@ const compact = (base, attrs, extra) => `${head(base, extra)}
 mkdirSync('docs/embed', { recursive: true });
 writeFileSync('docs/embed/index.html', compact('../', '', `<meta name="robots" content="noindex">\n<link rel="canonical" href="${SITE}">\n`));
 
+// The box other websites add with one line: widget.js puts widget/ in a frame.
+mkdirSync('docs/widget', { recursive: true });
+const deeper = html => html.replace(/(href|src)="(icon\.svg|style\.css|app\.js)"/g, '$1="../$2"');
+writeFileSync('docs/widget/index.html', deeper(readFileSync('docs/index.html', 'utf8')).replace(social, '<meta name="robots" content="noindex">\n').replace('<body>', `<body class="widget" data-widget data-site="${SITE}">`));
+
+// The Arabic page: the same page, but its link preview is in Arabic.
+mkdirSync('docs/ar/embed', { recursive: true });
+const socialAr = social.replaceAll('Bayn Alsalawat: plan your meeting around prayer times', 'بين الصلوات: حدّد موعد اجتماعك وتجنّب أوقات الصلاة').replaceAll(DESC, 'اختر موعدًا يناسب كل المدن بعيدًا عن أوقات صلاة الجميع.')
+  .replaceAll('card.png', 'card-ar.png').replaceAll('card-square.png', 'card-square-ar.png').replaceAll(`"${SITE}"`, `"${SITE}ar/"`).replace(`${SITE}embed/`, `${SITE}ar/embed/`);
+writeFileSync('docs/ar/index.html', deeper(readFileSync('docs/index.html', 'utf8')).replace(social, socialAr).replace('<html lang="en">', '<html lang="ar" dir="rtl">').replace('<title>Bayn Alsalawat', '<title>بين الصلوات').replace('<body>', '<body data-lang="ar">'));
+writeFileSync('docs/ar/embed/index.html', compact('../../', ' data-lang="ar"', '<meta name="robots" content="noindex">\n'));
+await build({ entryPoints: ['src/widget.js'], minify: true, target: 'es2019', outfile: 'docs/widget.js' });
+
 // Browser extension: the same full page in a popup. It asks for no permissions.
 rmSync('extension', { recursive: true, force: true }); mkdirSync('extension');
-for (const f of ['app.js', 'style.css', 'icon.svg', 'fonts', 'icon-16.png', 'icon-48.png', 'icon-128.png']) { try { cpSync('docs/' + f, 'extension/' + f, { recursive: true }); } catch { console.log('missing', f); } }
-const { readFileSync } = await import('node:fs');
+for (const f of ['app.js', 'style.css', 'icon.svg', 'fonts', 'icon-16.png', 'icon-48.png', 'icon-128.png', 'licenses.txt']) { try { cpSync('docs/' + f, 'extension/' + f, { recursive: true }); } catch { console.log('missing', f); } }
 writeFileSync('extension/popup.html', readFileSync('docs/index.html', 'utf8').replace(social, '').replace('<body>', `<body class="popup" data-site="${SITE}">`));
 writeFileSync('extension/manifest.json', JSON.stringify({
-  manifest_version: 3, name: 'Between Prayers: meeting time finder', short_name: 'Between Prayers', version: '1.0.0', description: DESC,
-  action: { default_popup: 'popup.html', default_title: 'Between Prayers' },
+  manifest_version: 3, name: 'Bayn Alsalawat: plan meetings around prayer times', short_name: 'Bayn Alsalawat', version: '1.0.0', description: DESC,
+  action: { default_popup: 'popup.html', default_title: 'Bayn Alsalawat' },
   icons: { 16: 'icon-16.png', 48: 'icon-48.png', 128: 'icon-128.png' },
-  browser_specific_settings: { gecko: { id: 'between-prayers@ner0oz.github.io', data_collection_permissions: { required: ['none'] } } },
+  browser_specific_settings: { gecko: { id: 'bayn-alsalawat@ner0oz.github.io', data_collection_permissions: { required: ['none'] } } },
 }, null, 2));

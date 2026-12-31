@@ -1,10 +1,12 @@
 import data from './cities.json';
-import { STR, METHODS } from './strings.js';
-import { MIN, DAY, parts, zoned, isWeekend, prayerDay, prayersBetween, localDays, check, findTimes } from './core.js';
+import flags from './flags.json';
+import { STR, METHODS, PROVINCES } from './strings.js';
+import { MIN, DAY, parts, isWeekend, weekendDays, methodOf, prayerDay, prayersBetween, check, findTimes } from './core.js';
 
 const $ = s => document.querySelector(s);
 const COMPACT = document.body.dataset.compact !== undefined;
-const SITE = document.body.dataset.site || location.origin + location.pathname;
+const WIDGET = document.body.dataset.widget !== undefined; // the box on other people's websites
+const SITE = document.body.dataset.site || location.origin + location.pathname.replace(/ar\/$/, '');
 const MAX = 8;
 
 const ALL = data.cities.map(([id, en, iso, prov, lat, lng, z, ar, alias]) => ({ id, en, iso, prov, lat, lng, tz: data.zones[z], ar, alias }));
@@ -12,7 +14,7 @@ const byId = new Map(ALL.map(c => [c.id, c]));
 const norm = s => s.normalize('NFD').replace(/[\u0300-\u036f\u064b-\u0652]/g, '').toLowerCase()
   .replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 // Arabic names are also searchable without the leading "ال".
-for (const c of ALL) c.key = [c.en, c.ar, c.ar.replace(/^ال/, ''), c.alias, c.id.replace(/-/g, ' ')].filter(Boolean).map(norm);
+for (const c of ALL) c.key = [c.en, c.ar, c.ar.replace(/^ال/, ''), ...c.alias.split(' | '), c.id.replace(/-/g, ' ')].filter(Boolean).map(norm);
 
 const make = (id, from = 540, to = 1020) => ({ ...byId.get(id), from, to });
 const store = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* blocked inside some frames */ } } };
@@ -20,6 +22,7 @@ const store = { get: k => { try { return localStorage.getItem(k); } catch { retu
 // ---------- state ----------
 const S = { lang: 'en', cities: [], date: '', start: 0, opt: { len: 30, keep: 30, method: 'auto', asr: 'auto' } };
 let R; // latest search result
+let anchor = ''; // date whose week the calendar shows
 const T = () => STR[S.lang];
 const iso = p => `${p.y}-${String(p.mo).padStart(2, '0')}-${String(p.d).padStart(2, '0')}`;
 
@@ -65,10 +68,11 @@ function hash() {
   h.set('d', S.date); h.set('t', S.start / MIN); h.set('l', S.opt.len); h.set('k', S.opt.keep);
   if (S.opt.method !== 'auto') h.set('m', S.opt.method);
   if (S.opt.asr !== 'auto') h.set('a', S.opt.asr);
-  if (S.lang !== 'en') h.set('g', S.lang);
+  if (S.lang !== 'en' || document.body.dataset.lang) h.set('g', S.lang);
   return '#' + h.toString().replace(/%7E/g, '~');
 }
-const link = () => SITE + hash();
+/** Arabic links go to the Arabic page, so their preview is in Arabic too. */
+const link = () => SITE + (S.lang === 'ar' ? 'ar/' : '') + hash();
 
 // ---------- formatting ----------
 const loc = () => S.lang === 'ar' ? 'ar-u-nu-latn-ca-gregory' : 'en-US';
@@ -79,8 +83,11 @@ const dayName = (c, ms, o = { weekday: 'long', month: 'long', day: 'numeric' }) 
 const cname = c => S.lang === 'ar' && c.ar ? c.ar : c.en;
 const regions = {};
 function region(c) {
+  if (c.id === 'jerusalem-il' || !c.prov) return country(c);
+  return S.lang === 'ar' ? PROVINCES[c.prov] || country(c) : c.prov;
+}
+function country(c) {
   if (c.id === 'jerusalem-il') return '';
-  if (c.prov) return c.prov;
   regions[S.lang] ||= new Intl.DisplayNames([S.lang], { type: 'region' });
   return regions[S.lang].of(c.iso);
 }
@@ -88,152 +95,151 @@ const clock = m => { const d = Date.UTC(2020, 0, 1, 0, m === 1440 ? 1439 : m); r
 
 // ---------- drawing ----------
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
-const pct = ms => (ms - R.from) / (R.to - R.from) * 100;
-const place = (e, a, b) => { const s = Math.max(0, pct(a)), f = Math.min(100, pct(b)); e.style.insetInlineStart = s + '%'; e.style.width = Math.max(0, f - s) + '%'; return e; };
+const btn = (cls, text, onclick) => { const b = el('button', cls, text); b.type = 'button'; b.onclick = onclick; return b; };
+const names = list => new Intl.ListFormat(S.lang).format(list);
+let openRow = null;
 
-/** Colours the band with that city's real sky: night, dawn, day, late afternoon, dusk. */
-function sky(city) {
-  const stops = [];
-  for (const [y, mo, d] of localDays(city, R.from, R.to)) {
-    const p = prayerDay(city, y, mo, d, S.opt), H = 60 * MIN;
-    stops.push([p.fajr - H / 2, 'night'], [p.fajr + H / 3, 'dawn1'], [p.sunrise, 'dawn2'], [p.sunrise + H, 'day'], [p.asr, 'day'], [p.maghrib - H * .8, 'gold'], [p.maghrib, 'dusk'], [(p.maghrib + p.isha) / 2, 'dusk2'], [p.isha, 'night']);
-  }
-  stops.sort((a, b) => a[0] - b[0]);
-  return `linear-gradient(${S.lang === 'ar' ? 'to left' : 'to right'}, ${stops.map(([t, c]) => `var(--${c}) ${pct(t).toFixed(2)}%`).join(', ')})`;
-}
-function offHours(city) {
-  const work = localDays(city, R.from, R.to).map(([y, mo, d]) => [zoned(city.tz, y, mo, d, city.from), zoned(city.tz, y, mo, d, city.to)]).sort((a, b) => a[0] - b[0]);
-  const gaps = []; let at = R.from;
-  for (const [a, b] of work) { if (b <= R.from || a >= R.to) continue; if (a > at) gaps.push([at, a]); at = Math.max(at, b); }
-  if (at < R.to) gaps.push([at, R.to]);
-  return gaps;
-}
-function drawRows() {
-  const box = $('#rows'); box.textContent = '';
+function drawCities() {
+  const box = $('#cities'), t = T(); box.textContent = '';
   for (const c of S.cities) {
-    const row = el('div', 'row'); row.dataset.id = c.id;
-    const head = el('div', 'head');
-    const who = el('div', 'who'); who.append(el('strong', '', cname(c)), el('span', 'region', region(c)));
-    const now = el('div', 'now'); now.append(el('span', 'state'), el('span', 'clock'));
-    head.append(who, now);
-    const band = el('div', 'band'); band.style.backgroundImage = sky(c);
-    for (const [a, b] of offHours(c)) band.append(place(el('i', 'off'), a, b));
-    for (const p of prayersBetween(c, R.from, R.to, S.opt)) { const n = place(el('i', 'prayer'), p.start, p.end); n.title = `${T().prayers[p.name]} ${time(c, p.start)}`; n.dataset.at = p.start; band.append(n); }
-    band.append(el('b', 'mark'));
-    row.append(head, band);
-    if (!COMPACT) row.append(details(c));
+    const row = el('div', 'city'), line = el(COMPACT ? 'div' : 'button', 'line');
+    const who = el('span', 'who'); const info = el('span', 'info'); info.append(el('span', 'region'), el('span', 'state')); who.append(el('strong', '', cname(c)), info);
+    line.append(flag(c), who, el('span', 'clock'));
+    row.append(line);
+    if (!COMPACT) {
+      line.type = 'button';
+      const body = details(c); body.id = 'more-' + c.id; body.hidden = openRow !== c.id;
+      line.setAttribute('aria-expanded', !body.hidden); line.setAttribute('aria-controls', body.id);
+      line.onclick = () => { openRow = openRow === c.id ? null : c.id; drawCities(); drawTime(); $(`[aria-controls="${body.id}"]`).focus(); };
+      row.append(body);
+    }
     box.append(row);
   }
 }
 function details(c) {
-  const d = el('details'), t = T();
-  d.append(el('summary', '', `${t.hours} ${clock(c.from)} – ${clock(c.to)}`));
-  const hrs = el('div', 'hrs');
-  for (const [k, label] of [['from', t.from], ['to', t.to]]) {
+  const t = T(), body = el('div', 'body'), hrs = el('div', 'hrs');
+  for (const [k, label] of [['from', t.workFrom], ['to', t.workTo]]) {
     const l = el('label', '', label), s = el('select');
     for (let m = k === 'from' ? 0 : 60; m <= (k === 'from' ? 1380 : 1440); m += 30) { const o = el('option', '', m === 1440 ? '24:00' : clock(m)); o.value = m; s.append(o); }
     s.value = c[k];
     s.onchange = () => {
       c[k] = +s.value;
       if (c.from >= c.to) { if (k === 'from') c.to = Math.min(1440, c.from + 60); else c.from = Math.max(0, c.to - 60); }
-      openRow = c.id; refresh(true);
+      refresh(true);
     };
     l.append(s); hrs.append(l);
   }
-  const list = el('dl', 'times');
-  const p = parts(c.tz, S.start), day = prayerDay(c, p.y, p.mo, p.d, S.opt);
-  for (const k of ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha']) { const g = el('div'); g.append(el('dt', '', T().prayers[k]), el('dd', '', time(c, day[k]))); list.append(g); }
-  const body = el('div', 'body'); body.append(hrs, list);
-  if (S.cities.length > 1) { const x = el('button', 'quiet', t.remove(cname(c))); x.type = 'button'; x.onclick = () => { S.cities = S.cities.filter(o => o !== c); refresh(true); }; body.append(x); }
-  d.append(body);
-  d.open = openRow === c.id;
-  d.ontoggle = () => { if (d.open) openRow = c.id; else if (openRow === c.id) openRow = null; };
-  return d;
+  const list = el('dl', 'times'), p = parts(c.tz, S.start), day = prayerDay(c, p.y, p.mo, p.d, S.opt);
+  for (const k of ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha']) { const g = el('div'); g.append(el('dt', '', t.prayers[k]), el('dd', '', time(c, day[k]))); list.append(g); }
+  const facts = el('dl', 'facts'), first = S.cities[0], a = parts(first.tz, S.start), gap = (Date.UTC(p.y, p.mo - 1, p.d, 0, p.min) - Date.UTC(a.y, a.mo - 1, a.d, 0, a.min)) / 3600000;
+  const hours = new Intl.NumberFormat(loc(), { style: 'unit', unit: 'hour', unitDisplay: 'long' }).format(Math.abs(gap));
+  const weekday = d => fmt('UTC', { weekday: 'long' }).format(Date.UTC(2023, 0, 1 + d)); // 1 January 2023 was a Sunday
+  const rows = [[t.weekendIs, names(weekendDays(c).map(weekday))], [t.method, METHODS[methodOf(c, S.opt)][S.lang === 'ar' ? 1 : 0]]];
+  if (c !== first) rows.unshift([t.difference, !gap ? t.same(cname(first)) : gap > 0 ? t.ahead(hours, cname(first)) : t.behind(hours, cname(first))]);
+  for (const [k, v] of rows) facts.append(el('dt', '', k), el('dd', '', v));
+  body.append(list, facts, hrs);
+  if (S.cities.length > 1) {
+    const acts = el('div', 'acts');
+    if (c !== S.cities[0]) acts.append(btn('text', t.makeFirst(cname(c)), () => { S.cities = [c, ...S.cities.filter(o => o !== c)]; refresh(true); }));
+    acts.append(btn('text', t.remove, () => { S.cities = S.cities.filter(o => o !== c); openRow = null; refresh(true); }));
+    body.append(acts);
+  }
+  return body;
 }
-let openRow = null, urlTimer;
 
+// One week of days. Those with a time that suits everyone are bold.
+const utc = d => new Date(d + 'T00:00:00Z');
+const plus = (d, n) => { const x = utc(d); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
+const today = () => iso(parts(S.cities[0].tz, Date.now()));
+const pickDay = d => { S.date = anchor = d; refresh(true); };
+function drawCalendar() {
+  const box = $('#days'), sunday = plus(anchor, -utc(anchor).getUTCDay()), now = today();
+  $('#month').textContent = fmt('UTC', { month: 'long', year: 'numeric' }).format(utc(anchor));
+  $('#prev').disabled = sunday <= now;
+  box.textContent = '';
+  for (let i = 0; i < 7; i++) {
+    const d = plus(sunday, i), b = btn('day', '', () => { pickDay(d); $(`[data-day="${d}"]`).focus(); });
+    b.append(el('small', '', fmt('UTC', { weekday: S.lang === 'ar' ? 'narrow' : 'short' }).format(utc(d))), el('span', '', +d.slice(8)));
+    b.dataset.day = d; b.disabled = d < now; b.setAttribute('aria-pressed', d === S.date);
+    b.setAttribute('aria-label', fmt('UTC', { weekday: 'long', day: 'numeric', month: 'long' }).format(utc(d)));
+    if (!b.disabled) { const r = findTimes(S.cities, d, S.opt, Date.now()); b.classList.toggle('open', r.strict && !S.cities.some(c => isWeekend(c, r.picks[0]))); }
+    box.append(b);
+  }
+}
+function turn(by) { anchor = plus(anchor, by * 7); if (anchor < today()) anchor = today(); drawCalendar(); }
+
+function drawSlots() {
+  const box = $('#slots'), t = T(), first = S.cities[0]; box.textContent = '';
+  $('#slotsZone').textContent = t.timesIn(cname(first));
+  const slot = s => { const b = btn('slot', time(first, s), () => { S.start = s; drawCities(); drawTime(); }); b.dataset.at = s; return b; };
+  if (R.strict) {
+    let free = R.windows.flatMap(w => { const a = []; for (let x = w.start; x <= w.last; x += 15 * MIN) a.push(x); return a; });
+    // Quarter hours only matter when there is little to choose from.
+    if (free.length > 8) free = free.filter(x => parts(first.tz, x).min % 30 === 0 || x === S.start);
+    for (const x of free) box.append(slot(x));
+    if (!COMPACT) box.append(el('p', 'hint', t.clear));
+  } else {
+    box.append(el('p', 'why', t.stretch(S.opt.len)));
+    const fit = [90, 60, 45, 30, 15].find(n => n < S.opt.len && findTimes(S.cities, S.date, { ...S.opt, len: n }, Date.now()).strict);
+    if (fit) box.append(btn('text', t.shorter(fit), () => { S.opt.len = fit; refresh(true); }));
+    for (const s of [...R.picks].sort((a, b) => a - b)) box.append(slot(s));
+  }
+}
 function drawFixed() {
   const t = T();
   document.documentElement.lang = S.lang; document.documentElement.dir = S.lang === 'ar' ? 'rtl' : 'ltr';
   document.title = t.name;
   for (const e of document.querySelectorAll('[data-t]')) e.textContent = t[e.dataset.t];
-  const strip = $('#shared'); strip.textContent = '';
-  for (const w of R.windows) strip.append(place(el('i', 'open'), w.start, w.end));
-  strip.append(el('b', 'mark'));
-  $('#sharedLabel').textContent = R.windows.length ? t.everyone : t.nobody;
-  const axis = $('#axis'); axis.textContent = '';
-  for (let h = 0; h <= 24; h += 6) { const s = el('span', '', fmt(S.cities[0].tz, { hour: 'numeric' }).format(Math.min(R.to, R.from + h * 60 * MIN))); axis.append(s); }
-  const sug = $('#picks'); sug.textContent = '';
-  for (const s of R.picks) { const b = el('button', 'pick', time(S.cities[0], s)); b.type = 'button'; b.dataset.at = s; b.onclick = () => move(s); sug.append(b); }
-  const notes = [];
-  if (!R.strict) {
-    notes.push(t.stretch(S.opt.len));
-    const fit = [90, 60, 45, 30, 15].find(n => n < S.opt.len && findTimes(S.cities, S.date, { ...S.opt, len: n }, Date.now()).strict);
-    if (fit) { const b = el('button', 'pick', t.shorter(fit)); b.type = 'button'; b.onclick = () => { S.opt.len = fit; refresh(true); }; sug.append(b); }
-  }
-  const off = S.cities.filter(c => isWeekend(c, S.start));
-  if (off.length) notes.push(t.weekend(new Intl.ListFormat(S.lang).format(off.map(cname))));
+  $('#prev').setAttribute('aria-label', t.prev); $('#nextp').setAttribute('aria-label', t.nextp);
+  const notes = [], off = S.cities.filter(c => isWeekend(c, S.start));
+  if (off.length) notes.push(t.weekend(names(off.map(cname))));
   if (S.cities.some(c => { const p = parts(c.tz, S.start); return prayerDay(c, p.y, p.mo, p.d, S.opt).ramadan; })) notes.push(t.ramadan);
   $('#notes').textContent = notes.join(' ');
   if (COMPACT) return;
-  $('#add').placeholder = t.addPh;
-  $('#date').value = S.date; $('#len').value = S.opt.len; $('#keep').value = S.opt.keep;
+  $('#add').placeholder = t.addPh; $('#add').setAttribute('aria-label', t.add);
+  $('#date').value = S.date; $('#date').min = today(); $('#len').value = S.opt.len;
+  $('#keep').value = S.opt.keep;
+  for (const id of ['#len', '#keep']) for (const o of $(id).options) o.textContent = t.mins(o.value);
+  $('#len').setAttribute('aria-label', t.length);
   fill($('#method'), [['auto', t.methodAuto], ...Object.entries(METHODS).map(([k, v]) => [k, v[S.lang === 'ar' ? 1 : 0]])], S.opt.method);
   fill($('#asr'), [['auto', t.asrAuto], ['standard', t.asrStd], ['hanafi', t.asrHan]], S.opt.asr);
-  for (const id of ['#len', '#keep']) for (const o of $(id).options) o.textContent = t.mins(o.value);
 }
 function fill(sel, items, value) { sel.textContent = ''; for (const [v, l] of items) { const o = el('option', '', l); o.value = v; sel.append(o); } sel.value = value; }
 
-/** Everything that changes while the marker is being dragged. */
-function drawTime() {
-  const t = T(), first = S.cities[0], end = S.start + S.opt.len * MIN;
-  const at = t.inCity(time(first, S.start), cname(first));
-  const bad = [];
-  S.cities.forEach((c, i) => {
-    const row = $('#rows').children[i], v = check(c, S.start, S.opt.len, S.opt);
-    if (v.state !== 'free') bad.push([c, v]);
-    row.dataset.state = v.state;
-    const p0 = parts(first.tz, S.start), p = parts(c.tz, S.start);
-    row.querySelector('.clock').textContent = time(c, S.start) + (p.d !== p0.d ? ` ${dayName(c, S.start, { weekday: 'short' })}` : '');
-    row.querySelector('.state').textContent = v.state === 'free' ? t.free : v.state === 'prayer' ? `${t.prayers[v.prayer.name]} ${time(c, v.prayer.start)}` : v.state === 'before' ? t.beforeWork : t.afterWork;
-    for (const n of row.querySelectorAll('.prayer')) n.classList.toggle('hit', v.state === 'prayer' && +n.dataset.at === v.prayer.start);
-  });
-  for (const m of document.querySelectorAll('.mark')) place(m, S.start, end);
-  // A prayer clash matters more than a stretched working day.
-  bad.sort((a, b) => (b[1].state === 'prayer') - (a[1].state === 'prayer') || (b[1].mins || 0) - (a[1].mins || 0));
-  const v = $('#verdict');
-  let text;
-  if (!bad.length) text = S.cities.length > 1 ? t.good(at) : t.goodOne(at);
-  else {
-    const [c, r] = bad[0];
-    text = r.state === 'prayer' ? t.clash(at, t.prayers[r.prayer.name], cname(c)) : t[r.state](at, cname(c));
-  }
-  v.textContent = text;
-  document.body.dataset.ok = !bad.length ? 'yes' : bad[0][1].state === 'prayer' ? 'no' : 'work';
-  $('#sub').textContent = bad.length ? `${dayName(first, S.start)}. ${t.drag}` : t.clear(dayName(first, S.start));
-  const sl = $('#track');
-  sl.setAttribute('aria-valuemin', 0); sl.setAttribute('aria-valuemax', (R.to - R.from) / MIN - 15);
-  sl.setAttribute('aria-valuenow', (S.start - R.from) / MIN); sl.setAttribute('aria-valuetext', text); sl.setAttribute('aria-label', t.slider);
-  for (const b of $('#picks').children) if (b.dataset.at) b.setAttribute('aria-pressed', +b.dataset.at === S.start);
-  if (COMPACT) $('#open').href = link();
-  else {
-    $('#gcal').href = gcal();
-    // Safari allows only 100 address updates in 30 seconds, so wait until the dragging stops.
-    clearTimeout(urlTimer); urlTimer = setTimeout(() => history.replaceState(null, '', hash()), 300);
-  }
+/** The country is always written next to it, so the picture itself needs no description. */
+function flag(c) {
+  const e = el('span', 'flag');
+  if (country(c)) { const i = el('img'); i.alt = ''; i.src = 'data:image/svg+xml,' + encodeURIComponent(flags[c.iso]); e.append(i); }
+  return e;
 }
-function move(ms) {
-  const step = 15 * MIN;
-  S.start = Math.min(R.to - step, Math.max(R.from, R.from + Math.round((ms - R.from) / step) * step));
-  drawTime();
+/** Everything that follows the chosen time. */
+function drawTime() {
+  const t = T(), first = S.cities[0], home = parts(first.tz, S.start);
+  S.cities.forEach((c, i) => {
+    const row = $('#cities').children[i], v = check(c, S.start, S.opt.len, S.opt), p = parts(c.tz, S.start);
+    row.dataset.state = v.state;
+    const clk = row.querySelector('.clock'); clk.textContent = time(c, S.start);
+    if (p.d !== home.d) clk.append(el('small', '', dayName(c, S.start, { weekday: 'long' })));
+    const next = prayersBetween(c, S.start, S.start + DAY, S.opt).find(x => x.start >= S.start);
+    row.querySelector('.region').textContent = country(c);
+    row.querySelector('.state').textContent = v.state === 'prayer' ? t.during(t.prayers[v.prayer.name], time(c, v.prayer.start))
+      : v.state !== 'free' ? t[v.state] : t.next(t.prayers[next.name], time(c, next.start));
+  });
+  if (WIDGET && drawTime.last !== S.start) { $('#calMenu').hidden = true; $('#picked').hidden = true; drawTime.last = S.start; }
+  for (const b of document.querySelectorAll('.slot')) b.setAttribute('aria-pressed', +b.dataset.at === S.start);
+  if (COMPACT) { $('#open').href = link(); return; }
+  const range = fmt(first.tz, { hour: 'numeric', minute: '2-digit' }).formatRange(S.start, S.start + S.opt.len * MIN);
+  $('#verdict').textContent = `${dayName(first, S.start)}${t.comma} ${t.inCity(range, cname(first))}`;
+  setCalendars();
+  history.replaceState(null, '', hash());
 }
 /** Recalculate. `best` jumps to the top suggestion. */
 function refresh(best) {
   R = findTimes(S.cities, S.date, S.opt, Date.now());
   if (!R.picks.length) R = findTimes(S.cities, S.date, S.opt);
   if (best || S.start < R.from || S.start >= R.to) S.start = R.picks[0] ?? R.from + 12 * 60 * MIN;
-  drawFixed(); drawRows(); drawTime();
-  if (!COMPACT) store.set('bp', hash());
+  drawFixed(); drawCities(); drawCalendar(); drawSlots(); drawTime();
+  if (!COMPACT && !WIDGET) store.set('bp', hash());
 }
 
 // ---------- sharing ----------
@@ -245,19 +251,70 @@ function gcal() {
   const z = ms => new Date(ms).toISOString().replace(/[-:]|\.\d{3}/g, '');
   return 'https://calendar.google.com/calendar/render?' + new URLSearchParams({ action: 'TEMPLATE', text: T().event, dates: `${z(S.start)}/${z(S.start + S.opt.len * MIN)}`, details: message() });
 }
+/** A calendar file, for Apple Calendar and anything else that opens .ics. */
+function ics() {
+  const z = ms => new Date(ms).toISOString().replace(/[-:]|\.\d{3}/g, '');
+  const esc = s => s.replace(/[\\;,]/g, '\\$&').replace(/\n/g, '\\n');
+  // Lines may be 75 bytes at most, and an Arabic letter takes two.
+  const fold = l => l.match(/.{1,34}/gu).join('\r\n ');
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Bayn Alsalawat//EN', 'BEGIN:VEVENT', `UID:${S.start}-${S.cities.map(c => c.id).join('.')}`, `DTSTAMP:${z(Date.now())}`, `DTSTART:${z(S.start)}`, `DTEND:${z(S.start + S.opt.len * MIN)}`, `SUMMARY:${esc(T().event)}`, `DESCRIPTION:${esc(message())}`, 'END:VEVENT', 'END:VCALENDAR'].map(fold).join('\r\n') + '\r\n';
+}
+function setCalendars() {
+  $('#gcal').href = gcal();
+  // Outlook shows a plus sign as typed, so spaces are sent as %20.
+  const q = new URLSearchParams({ path: '/calendar/action/compose', rru: 'addevent', subject: T().event, startdt: new Date(S.start).toISOString().replace('.000', ''), enddt: new Date(S.start + S.opt.len * MIN).toISOString().replace('.000', ''), body: message().replace(/\n/g, '<br>') }).toString().replace(/\+/g, '%20');
+  $('#outlook').href = 'https://outlook.live.com/calendar/0/deeplink/compose?' + q;
+  $('#office').href = 'https://outlook.office.com/calendar/0/deeplink/compose?' + q;
+}
+function saveIcs() {
+  const a = el('a'); a.href = URL.createObjectURL(new Blob([ics()], { type: 'text/calendar' })); a.download = 'meeting.ics';
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+}
+/** The one line a company pastes into its page. */
+const siteCode = () => `<script src="${new URL('widget.js', SITE)}" data-cities="${S.cities.map(c => c.from === 540 && c.to === 1020 ? c.id : `${c.id}~${c.from}~${c.to}`).join('.')}" data-lang="${S.lang}"></script>`;
 async function copy(text, btn) {
-  try { await navigator.clipboard.writeText(text); $('#fallback').hidden = true; const old = btn.textContent; btn.textContent = T().copied; setTimeout(() => { btn.textContent = T()[btn.dataset.t] || old; }, 1600); }
-  catch { const f = $('#fallback'); f.hidden = false; f.value = text; f.focus(); f.select(); $('#notes').textContent = T().copyFail; }
+  const f = $('#fallback');
+  let ok = true;
+  try { await navigator.clipboard.writeText(text); }
+  catch { // blocked in some in-app browsers, where the older way often still works
+    f.hidden = false; f.value = text; f.focus(); f.select();
+    ok = document.execCommand('copy');
+  }
+  if (!ok) { $('#notes').textContent = T().copyFail; return; }
+  if (!f.hidden) { f.hidden = true; btn.focus(); }
+  btn.textContent = T().copied; setTimeout(() => { btn.textContent = T()[btn.dataset.t]; }, 1600);
 }
 
 // ---------- city search ----------
+/** Typing mistakes between `q` and the closest beginning of `k`, giving up above `max`. */
+function typos(q, k, max) {
+  let prev2, prev = Array.from({ length: Math.min(k.length, q.length + max) + 1 }, (_, i) => i);
+  for (let i = 1; i <= q.length; i++) {
+    const row = [i];
+    for (let j = 1; j < prev.length; j++) {
+      row[j] = Math.min(prev[j] + 1, row[j - 1] + 1, prev[j - 1] + (q[i - 1] !== k[j - 1]));
+      if (i > 1 && j > 1 && q[i - 1] === k[j - 2] && q[i - 2] === k[j - 1]) row[j] = Math.min(row[j], prev2[j - 2] + 1);
+    }
+    if (Math.min(...row) > max) return max + 1;
+    prev2 = prev; prev = row;
+  }
+  return Math.min(...prev);
+}
+/** Looks through English and Arabic names together. The page then shows them in its own language. */
 function search(q) {
   q = norm(q); if (!q) return [];
-  const hits = [];
-  for (const c of ALL) {
-    if (S.cities.some(x => x.id === c.id)) continue;
+  const hits = [], left = ALL.filter(c => !S.cities.some(x => x.id === c.id));
+  for (const c of left) {
     const rank = c.key.some(k => k === q) ? 0 : c.key.some(k => k.startsWith(q)) ? 1 : c.key.some(k => k.includes(' ' + q)) ? 2 : 3;
     if (rank < 3) hits.push([rank, c]);
+  }
+  if (hits.length < 3 && q.length > 3) {
+    const max = q.length > 7 ? 2 : 1, found = new Set(hits.map(h => h[1]));
+    for (const c of left) {
+      if (found.has(c)) continue;
+      const n = Math.min(...c.key.map(k => k[0] === q[0] ? typos(q, k, max) : 9));
+      if (n <= max) hits.push([3 + n, c]);
+    }
   }
   return hits.sort((a, b) => a[0] - b[0]).slice(0, 7).map(h => h[1]); // already in population order
 }
@@ -273,10 +330,14 @@ function setupSearch() {
     if (!input.value.trim()) return close();
     list.hidden = false; input.setAttribute('aria-expanded', 'true');
     if (S.cities.length >= MAX) { hits = []; list.append(el('li', 'empty', T().full)); return; }
-    if (!hits.length) list.append(el('li', 'empty', T().none));
+    if (!hits.length) {
+      const q = norm(input.value), have = S.cities.find(c => c.key.some(k => k.startsWith(q)));
+      list.append(el('li', 'empty', have ? T().already(cname(have)) : T().none));
+    }
     hits.forEach((c, i) => {
       const li = el('li'); li.id = 'hit' + i; li.setAttribute('role', 'option'); li.setAttribute('aria-selected', i === on);
-      li.append(el('strong', '', cname(c)), el('span', 'region', region(c)));
+      // The space matters: without it Arabic letters join across the two names.
+      li.append(flag(c), el('strong', '', cname(c)), ' ', el('span', 'region', region(c)));
       li.onpointerdown = e => e.preventDefault(); li.onclick = () => pick(c);
       list.append(li);
     });
@@ -292,40 +353,25 @@ function setupSearch() {
 }
 
 // ---------- start ----------
-function setupTrack() {
-  const track = $('#track'), area = $('.panel'); let down = false;
-  const go = e => {
-    const r = $('#shared').getBoundingClientRect();
-    let f = (e.clientX - r.left) / r.width; if (S.lang === 'ar') f = 1 - f;
-    move(R.from + f * (R.to - R.from) - S.opt.len * MIN / 2);
-  };
-  area.addEventListener('pointerdown', e => {
-    if (!e.target.closest('.band')) return;
-    down = true; area.setPointerCapture(e.pointerId); go(e);
-  });
-  area.addEventListener('pointermove', e => { if (down) go(e); });
-  for (const k of ['pointerup', 'pointercancel']) area.addEventListener(k, () => { down = false; });
-  track.addEventListener('keydown', e => {
-    if (e.target !== track) return;
-    const fwd = S.lang === 'ar' ? 'ArrowLeft' : 'ArrowRight', back = S.lang === 'ar' ? 'ArrowRight' : 'ArrowLeft';
-    const by = { [fwd]: 15, ArrowUp: 15, [back]: -15, ArrowDown: -15, PageUp: 60, PageDown: -60 }[e.key];
-    if (by) { e.preventDefault(); move(S.start + by * MIN); }
-  });
-}
-S.lang = store.get('bp-lang') || ((navigator.language || '').startsWith('ar') ? 'ar' : 'en');
+S.lang = document.body.dataset.lang || store.get('bp-lang') || ((navigator.language || '').startsWith('ar') ? 'ar' : 'en');
 const fromLink = readHash();
 if (!fromLink) {
   const saved = !COMPACT || document.body.dataset.remember !== undefined ? store.get('bp') : null;
   if (saved) { const h = new URLSearchParams(saved.slice(1)); for (const p of (h.get('c') || '').split('.')) { const [id, a, b] = p.split('~'); if (byId.has(id)) S.cities.push(b ? make(id, +a, +b) : make(id)); } }
   if (!S.cities.length) S.cities = defaultCities();
 }
+// On someone else's website, the visitor's own city goes first.
+if (WIDGET && new URLSearchParams(location.hash.slice(1)).get('v') === '1') {
+  const [me] = defaultCities();
+  if (S.cities.length < MAX && !S.cities.some(c => c.tz === me.tz)) S.cities.unshift(me);
+}
 if (!S.date) S.date = defaultDate(S.cities[0]);
-setupTrack();
+anchor = S.date;
+$('#prev').onclick = () => turn(-1); $('#nextp').onclick = () => turn(1);
 $('#lang').onclick = () => { S.lang = S.lang === 'ar' ? 'en' : 'ar'; store.set('bp-lang', S.lang); refresh(false); };
-if (COMPACT) $('#next').onclick = () => { const i = R.picks.indexOf(S.start); move(R.picks[(i + 1) % R.picks.length]); };
-else {
+if (!COMPACT) {
   setupSearch();
-  $('#date').onchange = e => { if (e.target.value) { S.date = e.target.value; refresh(true); } else e.target.value = S.date; };
+  $('#date').onchange = e => { if (e.target.value >= today()) pickDay(e.target.value); else e.target.value = S.date; };
   $('#len').onchange = e => { S.opt.len = +e.target.value; refresh(true); };
   $('#keep').onchange = e => { S.opt.keep = +e.target.value; refresh(true); };
   $('#method').onchange = e => { S.opt.method = e.target.value; refresh(true); };
@@ -335,7 +381,18 @@ else {
     if (navigator.share && matchMedia('(pointer: coarse)').matches) { try { await navigator.share({ title: T().name, text: $('#verdict').textContent, url: link() }); return; } catch (err) { if (err.name === 'AbortError') return; } }
     copy(link(), btn);
   };
-  $('#copy').onclick = e => copy(message(), e.currentTarget);
-  addEventListener('hashchange', () => { S.date = ''; if (readHash()) { S.date ||= defaultDate(S.cities[0]); refresh(false); } });
+  $('#cal').onclick = e => { const m = $('#calMenu'); m.hidden = !m.hidden; e.currentTarget.setAttribute('aria-expanded', !m.hidden); };
+  $('#ics').onclick = saveIcs;
+  $('#site').onclick = e => copy(siteCode(), e.currentTarget);
+  $('#copy').onclick = e => {
+    if (!WIDGET) return copy(message(), e.currentTarget);
+    $('#calMenu').hidden = false; $('#picked').hidden = false;
+    parent.postMessage({ meeting: 'pick', detail: { start: new Date(S.start).toISOString(), end: new Date(S.start + S.opt.len * MIN).toISOString(), minutes: S.opt.len, text: message().split('\n').slice(0, -1).join('\n'), cities: S.cities.map(c => ({ id: c.id, name: cname(c), time: time(c, S.start) })) } }, '*');
+  };
+  if (WIDGET) {
+    $('#copy').dataset.t = 'pick';
+    new ResizeObserver(() => parent.postMessage({ meeting: 'size', height: Math.ceil(document.body.getBoundingClientRect().height) }, '*')).observe(document.body);
+  }
+  addEventListener('hashchange', () => { S.date = ''; if (readHash()) { S.date ||= defaultDate(S.cities[0]); anchor = S.date; refresh(false); } });
 }
 refresh(!S.start);
