@@ -125,7 +125,7 @@ for (const [l, [name, short, about]] of Object.entries(words)) {
   writeFileSync(`extension/_locales/${l}/messages.json`, JSON.stringify({ name: { message: name }, short: { message: short }, about: { message: about } }, null, 2));
 }
 writeFileSync('extension/manifest.json', JSON.stringify({
-  manifest_version: 3, name: '__MSG_name__', short_name: '__MSG_short__', version: '1.0.0', description: '__MSG_about__', default_locale: 'en',
+  manifest_version: 3, name: '__MSG_name__', version: '1.0.0', description: '__MSG_about__', default_locale: 'en',
   action: { default_popup: 'popup.html', default_title: '__MSG_short__' },
   icons: { 16: 'icon-16.png', 48: 'icon-48.png', 128: 'icon-128.png' },
   browser_specific_settings: { gecko: { id: 'bayn-alsalawat@ner0oz.github.io', data_collection_permissions: { required: ['none'] } } },
