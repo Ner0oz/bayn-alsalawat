@@ -1,4 +1,5 @@
 import { build } from 'esbuild';
+import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync, mkdirSync, cpSync, rmSync } from 'node:fs';
 const SITE = process.env.SITE || 'https://ner0oz.github.io/bayn-alsalawat/';
 // Flags go inside app.js, so the page never asks a server for one country's flag.
@@ -126,3 +127,11 @@ writeFileSync('extension/manifest.json', JSON.stringify({
   icons: { 16: 'icon-16.png', 48: 'icon-48.png', 128: 'icon-128.png' },
   browser_specific_settings: { gecko: { id: 'bayn-alsalawat@ner0oz.github.io', data_collection_permissions: { required: ['none'] } } },
 }, null, 2));
+
+// A new address for each new version, so browsers never mix a new page with old saved files.
+const stamp = f => createHash('sha256').update(readFileSync('docs/' + f)).digest('hex').slice(0, 8);
+const [js, css] = [stamp('app.js'), stamp('style.css')];
+for (const p of ['', 'ar/', 'embed/', 'ar/embed/', 'widget/']) {
+  const f = `docs/${p}index.html`;
+  writeFileSync(f, readFileSync(f, 'utf8').replace('app.js"', `app.js?v=${js}"`).replace('style.css"', `style.css?v=${css}"`));
+}
