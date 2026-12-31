@@ -31,15 +31,20 @@ const iso = p => `${p.y}-${String(p.mo).padStart(2, '0')}-${String(p.d).padStart
 // people's cities and meeting time, so it is cut off before anything is sent.
 if (COUNT_VISITS && location.hostname === 'baynalsalawat.vercel.app') inject({ beforeSend: e => ({ ...e, url: e.url.split(/[?#]/)[0] }) });
 
-function defaultCities() {
+/** The visitor's own city, from the time zone of their device. */
+function homeCity() {
   let tz = 'Asia/Riyadh';
   try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || tz; } catch { /* keep default */ }
-  const home = (tz === 'Asia/Riyadh' ? byId.get('jeddah-sa') : ALL.find(c => c.tz === tz)) || byId.get('jeddah-sa');
+  const same = ALL.filter(c => c.tz === tz), name = tz.split('/').pop().toLowerCase().replace(/_/g, '-');
+  return same.find(c => c.id.startsWith(name + '-')) || same[0] || byId.get('riyadh-sa');
+}
+/** Three cities in three countries: Riyadh, the visitor's own city when their work hours can meet, then others that fit. */
+function defaultCities() {
   const off = c => { const p = parts(c.tz, 0 + Date.now()); return (Date.UTC(p.y, p.mo - 1, p.d, 0, p.min) - Date.now()) / 3600000; };
-  const list = [home];
-  for (const id of ['london-gb', 'jeddah-sa', 'lahore-pk', 'istanbul-tr', 'new-york-us', 'toronto-ca', 'kuala-lumpur-my', 'jakarta-id', 'dhaka-bd', 'casablanca-ma', 'cairo-eg']) {
+  const list = [byId.get('riyadh-sa')];
+  for (const id of [homeCity().id, 'london-gb', 'lahore-pk', 'istanbul-tr', 'new-york-us', 'toronto-ca', 'kuala-lumpur-my', 'jakarta-id', 'dhaka-bd', 'casablanca-ma', 'cairo-eg']) {
     const c = byId.get(id);
-    if (list.length < 3 && !list.some(x => x.tz === c.tz) && list.every(x => Math.abs(off(x) - off(c)) <= 5.3)) list.push(c);
+    if (list.length < 3 && !list.some(x => x.tz === c.tz || x.iso === c.iso) && list.every(x => Math.abs(off(x) - off(c)) <= 5.3)) list.push(c);
   }
   return list.map(c => make(c.id));
 }
@@ -411,7 +416,7 @@ if (!fromLink) {
 }
 // On someone else's website, the visitor's own city goes first.
 if (WIDGET && new URLSearchParams(location.hash.slice(1)).get('v') === '1') {
-  const [me] = defaultCities();
+  const me = make(homeCity().id);
   if (S.cities.length < MAX && !S.cities.some(c => c.tz === me.tz)) S.cities.unshift(me);
 }
 if (!S.date) S.date = defaultDate(S.cities[0]);
