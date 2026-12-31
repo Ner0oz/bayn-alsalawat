@@ -267,7 +267,7 @@ function drawLink() {
   meeting = findLink(typed);
   $('#linkMsg').textContent = !typed ? '' : meeting ? t.linkOk : t.linkBad;
   $('#link').setAttribute('aria-invalid', !!typed && !meeting);
-  if (typed) $('#linkNew').hidden = true;
+  $('#linkNew').hidden = !!typed;
   setCalendars();
 }
 function message() {
@@ -418,7 +418,6 @@ if (!COMPACT) {
   $('#ics').onclick = saveIcs;
   $('#site').onclick = e => copy(siteCode(), e.currentTarget);
   $('#link').oninput = drawLink;
-  $('#link').onfocus = () => { if (!$('#link').value.trim()) $('#linkNew').hidden = false; };
   // Phones and most computers have a share menu. Without one, the main button copies instead.
   const canShare = !!navigator.share && !document.body.classList.contains('popup');
   if (!canShare) { $('#send').dataset.t = 'copyInvite'; $('#copy').hidden = true; $('#wa').hidden = false; }
