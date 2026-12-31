@@ -2,6 +2,7 @@ import data from './cities.json';
 import flags from './flags.json';
 import { STR, METHODS, PROVINCES } from './strings.js';
 import { MIN, DAY, parts, isWeekend, weekendDays, methodOf, prayerDay, prayersBetween, check, findTimes } from './core.js';
+import { inject } from '@vercel/analytics';
 
 const $ = s => document.querySelector(s);
 const COMPACT = document.body.dataset.compact !== undefined;
@@ -25,6 +26,10 @@ let R; // latest search result
 let anchor = ''; // date whose week the calendar shows
 const T = () => STR[S.lang];
 const iso = p => `${p.y}-${String(p.mo).padStart(2, '0')}-${String(p.d).padStart(2, '0')}`;
+
+// Counts visits on the live site only, never in the extension. The part of the address after ? or # holds
+// people's cities and meeting time, so it is cut off before anything is sent.
+if (COUNT_VISITS && location.hostname === 'baynalsalawat.vercel.app') inject({ beforeSend: e => ({ ...e, url: e.url.split(/[?#]/)[0] }) });
 
 function defaultCities() {
   let tz = 'Asia/Riyadh';

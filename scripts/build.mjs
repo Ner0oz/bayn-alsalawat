@@ -5,7 +5,8 @@ const SITE = process.env.SITE || 'https://baynalsalawat.vercel.app/';
 // Flags go inside app.js, so the page never asks a server for one country's flag.
 const used = [...new Set(JSON.parse(readFileSync('src/cities.json', 'utf8')).cities.map(c => c[2]))].sort();
 writeFileSync('src/flags.json', JSON.stringify(Object.fromEntries(used.map(c => [c, readFileSync(`node_modules/country-flag-icons/3x2/${c}.svg`, 'utf8')]))));
-await build({ entryPoints: ['src/app.js'], bundle: true, minify: true, target: 'es2021', charset: 'utf8', outfile: 'docs/app.js', legalComments: 'none' });
+const bundle = (outfile, visits) => build({ entryPoints: ['src/app.js'], bundle: true, minify: true, target: 'es2021', charset: 'utf8', outfile, legalComments: 'none', define: { COUNT_VISITS: String(visits) } });
+await bundle('docs/app.js', true);
 
 const DESC = 'Pick a meeting time across cities that avoids everyone’s prayer times.';
 const chev = d => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
@@ -116,7 +117,8 @@ await build({ entryPoints: ['src/widget.js'], minify: true, target: 'es2019', ou
 
 // Browser extension: the same full page in a popup. It asks for no permissions.
 rmSync('extension', { recursive: true, force: true }); mkdirSync('extension');
-for (const f of ['app.js', 'style.css', 'icon.svg', 'fonts', 'icon-16.png', 'icon-48.png', 'icon-128.png', 'licenses.txt']) { try { cpSync('docs/' + f, 'extension/' + f, { recursive: true }); } catch { console.log('missing', f); } }
+await bundle('extension/app.js', false);
+for (const f of ['style.css', 'icon.svg', 'fonts', 'icon-16.png', 'icon-48.png', 'icon-128.png', 'licenses.txt']) { try { cpSync('docs/' + f, 'extension/' + f, { recursive: true }); } catch { console.log('missing', f); } }
 writeFileSync('extension/popup.html', readFileSync('docs/index.html', 'utf8').replace(social, '').replace('<body>', `<body class="popup" data-site="${SITE}">`));
 // The stores show the name and description in the reader's language.
 const words = { en: ['Bayn Alsalawat: plan meetings around prayer times', 'Bayn Alsalawat', DESC], ar: ['بين الصلوات: حدّد موعد اجتماعك وتجنّب أوقات الصلاة', 'بين الصلوات', 'اختر موعد اجتماع يناسب كل المدن بعيدًا عن أوقات صلاة الجميع.'] };

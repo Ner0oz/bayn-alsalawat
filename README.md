@@ -11,7 +11,7 @@ Add up to 8 cities, and it looks at every quarter hour of the day, skips each ci
 - English and Arabic, with a right-to-left layout
 - Handles time zones, clock changes, Friday prayer (one hour) and Ramadan iftar (one hour)
 - Uses the usual calculation method for each country, which you can change
-- No account and no tracking. Everything is worked out on your device
+- No account. The website counts visits without cookies, never your cities or times. Everything is worked out on your device
 
 ## Versions
 
