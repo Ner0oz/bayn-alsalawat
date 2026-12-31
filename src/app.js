@@ -341,6 +341,8 @@ function search(q) {
     const rank = c.key.some(k => k === q) ? 0 : c.key.some(k => k.startsWith(q)) ? 1 : c.key.some(k => k.includes(' ' + q)) ? 2 : 3;
     if (rank < 3) hits.push([rank, c]);
   }
+  // Guessing at typing mistakes would only confuse when the city is already on the list.
+  if (!hits.length && S.cities.some(c => c.key.some(k => k.startsWith(q)))) return [];
   if (hits.length < 3 && q.length > 3) {
     const max = q.length > 7 ? 2 : 1, found = new Set(hits.map(h => h[1]));
     for (const c of left) {
