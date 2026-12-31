@@ -1,9 +1,9 @@
 <!DOCTYPE html><meta charset=utf-8><link rel=stylesheet href="../docs/style.css"><style>
-body{margin:0;overflow:hidden;background:#24302d}.c{height:100vh;display:flex;align-items:center;justify-content:center;gap:90px}
-.t{width:440px}.t img{width:96px;margin-bottom:28px;border-radius:0}.t h1{font-size:46px;line-height:1.15;margin:0 0 20px}.t p{font-size:22px;line-height:1.5;color:#b9c5c1;margin:0}
-iframe{width:380px;height:720px;border:0;border-radius:14px;background:#131817}
+body{margin:0;overflow:hidden;background:linear-gradient(#e3f3ec,#fbf4e4 55%,#fde6c2)}.c{height:100vh;display:flex;align-items:center;justify-content:center;gap:90px}
+.t{width:440px}.t img{width:96px;margin-bottom:28px;border-radius:0}.t h1{font-size:46px;line-height:1.15;margin:0 0 20px}.t p{font-size:22px;line-height:1.5;color:#54706a;margin:0}
+iframe{width:380px;height:720px;border:0;border-radius:14px;box-shadow:0 20px 50px #143a3230}
 .s .t{width:auto;text-align:center}.s img{width:84px;margin-bottom:14px}.s h1{font-size:34px;margin:0 0 6px}.s p{font-size:17px}
-</style><div class=c id=c></div><script>
+</style><style>body::after{content:"";position:fixed;z-index:-1;inset:auto 0 0;height:36vh;background:url(../docs/hills.svg) left bottom/auto 100%}.c{position:relative}.s{align-items:flex-start;padding-top:26px;box-sizing:border-box}.c:not(.s) .t{margin-bottom:200px}.c.s{padding-top:14px}.s img{width:64px!important;margin-bottom:6px!important}.s h1{font-size:32px!important}</style><div class=c id=c></div><script>
 const q=location.search.slice(1),H='#c=jeddah-sa.london-gb.lahore-pk&d=2027-01-04';
 if(q=='tile'){c.classList.add('s');c.innerHTML='<div class=t><img src="../docs/icon.svg"><h1>بين الصلوات</h1><p>Meetings around prayer times</p></div>'}
 else{const ar=q=='ar';document.documentElement.dir=ar?'rtl':'ltr';c.innerHTML='<div class=t><img src="../docs/icon.svg"><h1>'+(ar?'حدّد موعد اجتماعك وتجنّب أوقات الصلاة':'Plan your meeting around prayer times')+'</h1><p>'+(ar?'أضف مدينة كل شخص واختر الوقت. مجانًا وبدون حساب.':'Add everyone’s city and pick a time. Free, with no account.')+'</p></div><iframe src="../extension/popup.html'+H+(ar?'&g=ar':'&g=en')+'"></iframe>'}

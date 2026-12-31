@@ -25,8 +25,8 @@ const head = (base, extra) => `<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="dark">
-<meta name="theme-color" content="#131817">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#e3f3ec">
 <title>Bayn Alsalawat</title>
 ${extra}<link rel="icon" href="${base}icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="${base}style.css">
@@ -47,7 +47,7 @@ const social = `<meta name="description" content="${DESC}">
 <meta name="twitter:image" content="${SITE}banner.png">
 `;
 writeFileSync('docs/index.html', `${head('', social)}
-<body>
+<body class="hills">
 <header><span class="brand"><img src="icon.svg" alt="" width="28" height="28"><span data-t="name">Bayn Alsalawat</span></span><button id="lang" type="button" data-t="other">العربية</button></header>
 <main>
   <h1 data-t="title">Plan your meeting around prayer times</h1>
@@ -105,21 +105,21 @@ writeFileSync('docs/embed/index.html', compact('../', '', `<meta name="robots" c
 // The box other websites add with one line: widget.js puts widget/ in a frame.
 mkdirSync('docs/widget', { recursive: true });
 const deeper = html => html.replace(/(href|src)="(icon\.svg|style\.css|app\.js)"/g, '$1="../$2"');
-writeFileSync('docs/widget/index.html', deeper(readFileSync('docs/index.html', 'utf8')).replace(social, '<meta name="robots" content="noindex">\n').replace('<body>', `<body class="widget" data-widget data-site="${SITE}">`));
+writeFileSync('docs/widget/index.html', deeper(readFileSync('docs/index.html', 'utf8')).replace(social, '<meta name="robots" content="noindex">\n').replace('<body class="hills">', `<body class="widget" data-widget data-site="${SITE}">`));
 
 // The Arabic page: the same page, but its link preview is in Arabic.
 mkdirSync('docs/ar/embed', { recursive: true });
 const socialAr = social.replaceAll('Bayn Alsalawat | Meetings around prayer times', 'بين الصلوات | اجتماعات بعيدة عن أوقات الصلاة').replaceAll(DESC, 'اختر موعدًا يناسب كل المدن بعيدًا عن أوقات صلاة الجميع.')
   .replaceAll('banner.png', 'banner-ar.png').replaceAll(`"${SITE}"`, `"${SITE}ar/"`);
-writeFileSync('docs/ar/index.html', deeper(readFileSync('docs/index.html', 'utf8')).replace(social, socialAr).replace('<html lang="en">', '<html lang="ar" dir="rtl">').replace('<title>Bayn Alsalawat', '<title>بين الصلوات').replace('<body>', '<body data-lang="ar">'));
+writeFileSync('docs/ar/index.html', deeper(readFileSync('docs/index.html', 'utf8')).replace(social, socialAr).replace('<html lang="en">', '<html lang="ar" dir="rtl">').replace('<title>Bayn Alsalawat', '<title>بين الصلوات').replace('<body class="hills">', '<body class="hills" data-lang="ar">'));
 writeFileSync('docs/ar/embed/index.html', compact('../../', ' data-lang="ar"', '<meta name="robots" content="noindex">\n'));
 await build({ entryPoints: ['src/widget.js'], minify: true, target: 'es2019', outfile: 'docs/widget.js' });
 
 // Browser extension: the same full page in a popup. It asks for no permissions.
 rmSync('extension', { recursive: true, force: true }); mkdirSync('extension');
 await bundle('extension/app.js', false);
-for (const f of ['style.css', 'icon.svg', 'fonts', 'icon-16.png', 'icon-48.png', 'icon-128.png', 'licenses.txt']) { try { cpSync('docs/' + f, 'extension/' + f, { recursive: true }); } catch { console.log('missing', f); } }
-writeFileSync('extension/popup.html', readFileSync('docs/index.html', 'utf8').replace(social, '').replace('<body>', `<body class="popup" data-site="${SITE}">`));
+for (const f of ['style.css', 'icon.svg', 'hills.svg', 'fonts', 'icon-16.png', 'icon-48.png', 'icon-128.png', 'licenses.txt']) { try { cpSync('docs/' + f, 'extension/' + f, { recursive: true }); } catch { console.log('missing', f); } }
+writeFileSync('extension/popup.html', readFileSync('docs/index.html', 'utf8').replace(social, '').replace('<body class="hills">', `<body class="popup hills" data-site="${SITE}">`));
 // The stores show the name and description in the reader's language.
 const words = { en: ['Bayn Alsalawat: plan meetings around prayer times', 'Bayn Alsalawat', DESC], ar: ['بين الصلوات: حدّد موعد اجتماعك وتجنّب أوقات الصلاة', 'بين الصلوات', 'اختر موعد اجتماع يناسب كل المدن بعيدًا عن أوقات صلاة الجميع.'] };
 for (const [l, [name, short, about]] of Object.entries(words)) {

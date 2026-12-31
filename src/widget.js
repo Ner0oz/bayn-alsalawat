@@ -8,7 +8,7 @@
   frame.src = new URL('widget/', tag.src) + '#' + q;
   frame.title = lang === 'ar' ? 'اختيار موعد الاجتماع' : 'Pick a meeting time';
   frame.allow = 'clipboard-write';
-  frame.style.cssText = 'display:block;width:100%;max-width:26rem;height:640px;border:0;border-radius:12px;color-scheme:dark';
+  frame.style.cssText = 'display:block;width:100%;max-width:26rem;height:640px;border:0;border-radius:12px;color-scheme:light';
   tag.after(frame);
   addEventListener('message', e => {
     if (e.source !== frame.contentWindow || !e.data) return;
