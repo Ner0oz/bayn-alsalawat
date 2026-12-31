@@ -1,0 +1,26 @@
+{
+  "manifest_version": 3,
+  "name": "Between Prayers: meeting time finder",
+  "short_name": "Between Prayers",
+  "version": "1.0.0",
+  "description": "Pick a meeting time across cities that avoids everyone’s prayer times.",
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Between Prayers"
+  },
+  "icons": {
+    "16": "icon-16.png",
+    "48": "icon-48.png",
+    "128": "icon-128.png"
+  },
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "between-prayers@ner0oz.github.io",
+      "data_collection_permissions": {
+        "required": [
+          "none"
+        ]
+      }
+    }
+  }
+}
