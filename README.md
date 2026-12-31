@@ -6,7 +6,7 @@
 
 Pick a meeting time across cities that stays clear of everyone's prayer times.
 
-Add up to 8 cities, and it looks at every quarter hour of the day, skips each city's prayers and work hours, and suggests the best times. Pick a day on the calendar and a time from the list, then share a link or copy a message with everyone's local time.
+Add up to 8 cities, and it looks at every quarter hour of the day, skips each city's prayers and work hours, and suggests the best times. Pick a day on the calendar and a time from the list, then share an invitation with everyone's local time and your meeting link.
 
 - English and Arabic, with a right-to-left layout
 - Handles time zones, clock changes, Friday prayer (one hour) and Ramadan iftar (one hour)

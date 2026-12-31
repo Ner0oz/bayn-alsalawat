@@ -68,7 +68,7 @@ body[data-compact] #slots { grid-template-columns: none; grid-auto-flow: column;
 /* Calendar choices */
 #calMenu { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; margin-bottom: 1rem; } #picked { text-align: center; margin: 1rem 0 .6rem; }
 .chip { display: inline-flex; align-items: center; justify-content: center; min-height: 2.75rem; padding: 0 .9rem; border: 1px solid var(--line); border-radius: .5rem; font-size: .875rem; color: var(--ink); text-decoration: none; } .chip:hover { border-color: var(--go); }
-#site { width: 100%; margin-bottom: 1rem; }
+.wide { width: 100%; margin-bottom: .75rem; }
 
 /* The box on other websites */
 .widget header, .widget h1, .widget .links, .widget details { display: none; }

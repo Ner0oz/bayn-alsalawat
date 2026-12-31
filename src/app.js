@@ -263,7 +263,7 @@ function drawLink() {
 }
 function message() {
   const lines = S.cities.map(c => `${cname(c)}: ${time(c, S.start)} – ${time(c, S.start + S.opt.len * MIN)}${T().comma} ${dayName(c, S.start, { weekday: 'short', month: 'short', day: 'numeric' })}`);
-  return [T().msgTitle, ...lines, meeting ? `${T().join}: ${meeting}` : link()].join('\n');
+  return [T().msgTitle, ...lines, ...(meeting ? [`${T().join}: ${meeting}`] : [])].join('\n');
 }
 function gcal() {
   const z = ms => new Date(ms).toISOString().replace(/[-:]|\.\d{3}/g, '');
@@ -279,6 +279,7 @@ function ics() {
 }
 function setCalendars() {
   $('#gcal').href = gcal();
+  $('#wa').href = 'https://wa.me/?text=' + encodeURIComponent(message());
   // Outlook shows a plus sign as typed, so spaces are sent as %20.
   const q = new URLSearchParams({ path: '/calendar/action/compose', rru: 'addevent', subject: T().event, startdt: new Date(S.start).toISOString().replace('.000', ''), enddt: new Date(S.start + S.opt.len * MIN).toISOString().replace('.000', ''), body: message().replace(/\n/g, '<br>'), ...(meeting && { location: meeting }) }).toString().replace(/\+/g, '%20');
   $('#outlook').href = 'https://outlook.live.com/calendar/0/deeplink/compose?' + q;
@@ -407,14 +408,23 @@ if (!COMPACT) {
   $('#site').onclick = e => copy(siteCode(), e.currentTarget);
   $('#link').oninput = drawLink;
   $('#link').onfocus = () => { if (!$('#link').value.trim()) $('#linkNew').hidden = false; };
-  $('#copy').onclick = e => {
-    if ($('#link').value.trim() && !meeting) return $('#link').focus();
-    if (!WIDGET) return copy(message(), e.currentTarget);
+  // Phones and most computers have a share menu. Without one, the main button copies instead.
+  const canShare = !!navigator.share && !document.body.classList.contains('popup');
+  if (!canShare) { $('#send').dataset.t = 'copyInvite'; $('#copy').hidden = true; $('#wa').hidden = false; }
+  const wrongLink = () => { if ($('#link').value.trim() && !meeting) { $('#link').focus(); return true; } };
+  $('#copy').onclick = e => { if (!wrongLink()) copy(message(), e.currentTarget); };
+  $('#send').onclick = async e => {
+    const button = e.currentTarget;
+    if (wrongLink()) return;
+    if (!WIDGET) {
+      if (canShare) { try { await navigator.share({ text: message() }); return; } catch (err) { if (err.name === 'AbortError') return; } }
+      return copy(message(), button);
+    }
     $('#calMenu').hidden = false; $('#picked').hidden = false;
-    parent.postMessage({ meeting: 'pick', detail: { start: new Date(S.start).toISOString(), end: new Date(S.start + S.opt.len * MIN).toISOString(), minutes: S.opt.len, text: message().split('\n').slice(0, -1).join('\n'), cities: S.cities.map(c => ({ id: c.id, name: cname(c), time: time(c, S.start) })) } }, '*');
+    parent.postMessage({ meeting: 'pick', detail: { start: new Date(S.start).toISOString(), end: new Date(S.start + S.opt.len * MIN).toISOString(), minutes: S.opt.len, text: message(), cities: S.cities.map(c => ({ id: c.id, name: cname(c), time: time(c, S.start) })) } }, '*');
   };
   if (WIDGET) {
-    $('#copy').dataset.t = 'pick';
+    $('#send').dataset.t = 'pick';
     new ResizeObserver(() => parent.postMessage({ meeting: 'size', height: Math.ceil(document.body.getBoundingClientRect().height) }, '*')).observe(document.body);
   }
   addEventListener('hashchange', () => { S.date = ''; if (readHash()) { S.date ||= defaultDate(S.cities[0]); anchor = S.date; refresh(false); } });

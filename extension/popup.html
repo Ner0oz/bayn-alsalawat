@@ -35,9 +35,9 @@
     <p id="linkMsg" class="hint" role="status"></p>
     <p id="linkNew" class="hint" hidden><span data-t="linkNew"></span> <a href="https://meet.google.com/" target="_blank" rel="noopener">Google Meet</a><a href="https://zoom.us/meeting/schedule" target="_blank" rel="noopener">Zoom</a><a id="teams" target="_blank" rel="noopener">Teams</a></p>
   </div>
-  <button id="copy" class="btn main" type="button" data-t="copy"></button>
+  <button id="send" class="btn main" type="button" data-t="invite"></button>
   <textarea id="fallback" readonly hidden></textarea>
-  <div class="links"><button id="share" class="text" type="button" data-t="share"></button><button id="cal" class="text" type="button" aria-expanded="false" aria-controls="calMenu" data-t="cal"></button></div>
+  <div class="links"><button id="copy" class="text" type="button" data-t="copy"></button><a id="wa" class="text" target="_blank" rel="noopener" hidden>WhatsApp</a><button id="cal" class="text" type="button" aria-expanded="false" aria-controls="calMenu" data-t="cal"></button></div>
   <p id="picked" class="hint" role="status" data-t="picked" hidden></p>
   <div id="calMenu" hidden><a id="gcal" class="chip" target="_blank" rel="noopener">Google</a><a id="office" class="chip" target="_blank" rel="noopener">Outlook</a><a id="outlook" class="chip" target="_blank" rel="noopener">Outlook.com</a><button id="ics" class="chip" type="button" data-t="ics"></button></div>
   <details><summary data-t="settings"></summary>
@@ -47,7 +47,8 @@
       <label><span data-t="method"></span><select id="method"></select></label>
       <label><span data-t="asr"></span><select id="asr"></select></label>
     </div>
-    <button id="site" class="chip" type="button" data-t="site"></button>
+    <button id="share" class="chip wide" type="button" data-t="share"></button>
+    <button id="site" class="chip wide" type="button" data-t="site"></button>
     <p class="hint" data-t="note"></p>
   </details>
 </main>
