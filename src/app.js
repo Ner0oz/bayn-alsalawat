@@ -274,9 +274,10 @@ function message() {
   const lines = S.cities.map(c => `${cname(c)}: ${time(c, S.start)} – ${time(c, S.start + S.opt.len * MIN)}${T().comma} ${dayName(c, S.start, { weekday: 'short', month: 'short', day: 'numeric' })}`);
   return [T().msgTitle, ...lines, ...(meeting ? [`${T().join}: ${meeting}`] : [])].join('\n');
 }
-function gcal() {
+/** `more` holds extra settings, such as asking Google for a new Meet link. */
+function gcal(more) {
   const z = ms => new Date(ms).toISOString().replace(/[-:]|\.\d{3}/g, '');
-  return 'https://calendar.google.com/calendar/render?' + new URLSearchParams({ action: 'TEMPLATE', text: T().event, dates: `${z(S.start)}/${z(S.start + S.opt.len * MIN)}`, details: message(), ...(meeting && { location: meeting }) });
+  return 'https://calendar.google.com/calendar/render?' + new URLSearchParams({ action: 'TEMPLATE', text: T().event, dates: `${z(S.start)}/${z(S.start + S.opt.len * MIN)}`, details: message(), ...(meeting && { location: meeting }), ...more });
 }
 /** A calendar file, for Apple Calendar and anything else that opens .ics. */
 function ics() {
@@ -288,13 +289,14 @@ function ics() {
 }
 function setCalendars() {
   $('#gcal').href = gcal();
+  $('#meet').href = gcal({ vcon: 'meet' });
   $('#wa').href = 'https://wa.me/?text=' + encodeURIComponent(message());
   // Outlook shows a plus sign as typed, so spaces are sent as %20.
   const q = new URLSearchParams({ path: '/calendar/action/compose', rru: 'addevent', subject: T().event, startdt: new Date(S.start).toISOString().replace('.000', ''), enddt: new Date(S.start + S.opt.len * MIN).toISOString().replace('.000', ''), body: message().replace(/\n/g, '<br>'), ...(meeting && { location: meeting }) }).toString().replace(/\+/g, '%20');
   $('#outlook').href = 'https://outlook.live.com/calendar/0/deeplink/compose?' + q;
   // Teams wants the time zone written as an offset.
   const at = ms => new Date(ms).toISOString().replace('.000Z', '+00:00');
-  $('#teams').href = 'https://teams.microsoft.com/l/meeting/new?' + new URLSearchParams({ subject: T().event, startTime: at(S.start), endTime: at(S.start + S.opt.len * MIN) }).toString().replace(/\+/g, '%20');
+  $('#teams').href = 'https://teams.microsoft.com/l/meeting/new?' + new URLSearchParams({ subject: T().event, startTime: at(S.start), endTime: at(S.start + S.opt.len * MIN), content: message() }).toString().replace(/\+/g, '%20');
   $('#office').href = 'https://outlook.office.com/calendar/0/deeplink/compose?' + q;
 }
 function saveIcs() {
