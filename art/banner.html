@@ -3,7 +3,7 @@ body{margin:0;width:1200px;height:630px;overflow:hidden;background:#f7f2e7;color
 .scene{position:absolute;top:0;left:14px;width:560px;height:630px}
 .t{position:absolute;top:0;right:66px;width:500px;height:630px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start}
 h1{font-size:87px;line-height:1.15;font-weight:700;margin:0;white-space:nowrap}p{font-size:34px;line-height:1.45;margin:18px 0 0;font-weight:500;color:#37564e;text-wrap:balance}
-i{display:block;width:210px;height:3px;background:#e0a354;margin:30px 0 22px}small{font-size:22px;color:#6d7f78;direction:ltr}
+i{display:block;width:210px;height:3px;background:#e0a354;margin:30px 0 22px}small{font-size:25px;color:#6d7f78;direction:ltr}
 .en .t{right:40px}.en h1{font-size:82px;line-height:1.05;white-space:normal}.en p{font-size:32px}
 .n{position:absolute;left:276px;top:412px;width:300px;background:#fff;border-radius:16px;padding:10px 22px;transform:rotate(-4deg);box-shadow:0 14px 34px #123a3233;box-sizing:border-box}
 .r{display:flex;align-items:center;gap:12px;font-size:23px;font-weight:500;padding:8px 0;border-bottom:1px solid #e9e3d4}.r:last-child{border:0}.r img{width:32px;border-radius:4px}.r span:last-child{margin-inline-start:auto;font-weight:600}
@@ -21,5 +21,5 @@ s.innerHTML=`<svg width=560 height=630 viewBox="0 0 560 630"><defs><clipPath id=
 ${tower(118,.84,D)}${tower(422,.84,D)}<path d="M0 556Q140 530 280 552T560 545V640H0Z" fill="${D}"/></g></svg>`;
 const T=ar?[['SA','جدة','1:00 م'],['GB','لندن','10:00 ص'],['PK','لاهور','3:00 م']]:[['SA','Jeddah','1:00 PM'],['GB','London','10:00 AM'],['PK','Lahore','3:00 PM']];
 n.innerHTML=T.map(r=>`<div class=r><img src="../node_modules/country-flag-icons/3x2/${r[0]}.svg"><span>${r[1]}</span><span>${r[2]}</span></div>`).join('');
-t.innerHTML=ar?'<h1>بين الصلوات</h1><p>حدّد موعد اجتماعك<br>وتجنّب أوقات الصلاة</p><i></i><small>ner0oz.github.io/bayn-alsalawat</small>':'<h1>Bayn Alsalawat</h1><p>Plan your meeting<br>around prayer times</p><i></i><small>ner0oz.github.io/bayn-alsalawat</small>';
+t.innerHTML=ar?'<h1>بين الصلوات</h1><p>حدّد موعد اجتماعك<br>وتجنّب أوقات الصلاة</p><i></i><small>baynalsalawat.vercel.app</small>':'<h1>Bayn Alsalawat</h1><p>Plan your meeting<br>around prayer times</p><i></i><small>baynalsalawat.vercel.app</small>';
 </script>

@@ -1,7 +1,7 @@
 import { build } from 'esbuild';
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync, mkdirSync, cpSync, rmSync } from 'node:fs';
-const SITE = process.env.SITE || 'https://ner0oz.github.io/bayn-alsalawat/';
+const SITE = process.env.SITE || 'https://baynalsalawat.vercel.app/';
 // Flags go inside app.js, so the page never asks a server for one country's flag.
 const used = [...new Set(JSON.parse(readFileSync('src/cities.json', 'utf8')).cities.map(c => c[2]))].sort();
 writeFileSync('src/flags.json', JSON.stringify(Object.fromEntries(used.map(c => [c, readFileSync(`node_modules/country-flag-icons/3x2/${c}.svg`, 'utf8')]))));

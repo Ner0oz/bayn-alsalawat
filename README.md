@@ -1,6 +1,6 @@
 # Bayn Alsalawat · بين الصلوات
 
-**[Try it](https://ner0oz.github.io/bayn-alsalawat/)** · [بالعربية](https://ner0oz.github.io/bayn-alsalawat/ar/)
+**[Try it](https://baynalsalawat.vercel.app/)** · [بالعربية](https://baynalsalawat.vercel.app/ar/)
 
 <img src="docs/icon.svg" width="80" alt="">
 
@@ -28,7 +28,7 @@ To try the extension: open `chrome://extensions` (or `edge://extensions`), turn 
 ## Add it to a website
 
 ```html
-<script src="https://ner0oz.github.io/bayn-alsalawat/widget.js" data-cities="jeddah-sa"></script>
+<script src="https://baynalsalawat.vercel.app/widget.js" data-cities="jeddah-sa"></script>
 ```
 
 Optional: `data-lang="ar"`, `data-length="60"`, `data-visitor="no"` (do not add the visitor's own city) and `data-email="you@company.com"` (opens a ready email with the chosen time). The page also gets a `meeting:pick` event with the time.
