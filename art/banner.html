@@ -1,0 +1,25 @@
+<!DOCTYPE html><meta charset=utf-8><link rel=stylesheet href="../docs/style.css"><style>
+body{margin:0;width:1200px;height:630px;overflow:hidden;background:#f7f2e7;color:#123a32;position:relative;color-scheme:light}
+.scene{position:absolute;top:0;left:14px;width:560px;height:630px}
+.t{position:absolute;top:0;right:66px;width:500px;height:630px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start}
+h1{font-size:87px;line-height:1.15;font-weight:700;margin:0;white-space:nowrap}p{font-size:34px;line-height:1.45;margin:18px 0 0;font-weight:500;color:#37564e;text-wrap:balance}
+i{display:block;width:210px;height:3px;background:#e0a354;margin:30px 0 22px}small{font-size:22px;color:#6d7f78;direction:ltr}
+.en .t{right:40px}.en h1{font-size:82px;line-height:1.05;white-space:normal}.en p{font-size:32px}
+.n{position:absolute;left:276px;top:412px;width:300px;background:#fff;border-radius:16px;padding:10px 22px;transform:rotate(-4deg);box-shadow:0 14px 34px #123a3233;box-sizing:border-box}
+.r{display:flex;align-items:center;gap:12px;font-size:23px;font-weight:500;padding:8px 0;border-bottom:1px solid #e9e3d4}.r:last-child{border:0}.r img{width:32px;border-radius:4px}.r span:last-child{margin-inline-start:auto;font-weight:600}
+</style><body><div class=scene id=s></div><div class=n id=n></div><div class=t id=t></div><script>
+const ar=location.search.includes('ar');document.documentElement.dir=ar?'rtl':'ltr';if(!ar)document.body.className='en';
+const D='#123a32';
+const tower=(x,k,c)=>`<g transform="translate(${x} 560) scale(${k})" fill="${c}"><path d="M0-430C3-404 26-392 26-366C26-354 22-347 17-341V-300H34V-282H24V-170H40V-150H29V0H-29V-150H-40V-170H-24V-282H-34V-300H-17V-341C-22-347-26-354-26-366C-26-392-3-404 0-430Z"/><path d="M-1.5-456h3v30h-3z"/><path d="M8-474a11 11 0 1 0 3 15a9 9 0 1 1-3-15z" fill="#e0a354"/><path fill="#f6c878" d="M-6-245v-16a6 6 0 0 1 12 0v16zM-7-90v-20a7 7 0 0 1 14 0v20z"/></g>`;
+const ticks=[...Array(12)].map((_,i)=>`<path d="M0-${i%3?60:57}V-66" stroke="${D}" stroke-width="${i%3?2.5:4}" stroke-linecap="round" transform="rotate(${i*30})" opacity=".55"/>`).join('');
+s.innerHTML=`<svg width=560 height=630 viewBox="0 0 560 630"><defs><clipPath id=a><path d="M30 640V270C30 150 170 92 270 30C370 92 510 150 510 270V640Z"/></clipPath><linearGradient id=g x2=0 y2=1><stop stop-color="#2f7f70"/><stop offset=".45" stop-color="#8fdcc4"/><stop offset=".72" stop-color="#fbdca0"/><stop offset="1" stop-color="#f3b26a"/></linearGradient></defs>
+<path d="M18 640V268C18 142 164 84 270 16C376 84 522 142 522 268V640Z" fill="none" stroke="#e0a354" stroke-width="3"/>
+<g clip-path="url(#a)"><rect width=560 height=640 fill="url(#g)"/>
+<circle cx=270 cy=300 r=104 fill="#fff3d0" opacity=".45"/><g transform="translate(270 300)"><circle r=80 fill="#fff6dd"/>${ticks}<path d="M0 0L20-35" stroke="${D}" stroke-width=7 stroke-linecap=round /><path d="M0 0V-50" stroke="${D}" stroke-width=5 stroke-linecap=round /><circle r=6 fill="#e0a354"/></g>
+<path d="M205 165q9-9 17 0q8-9 17 0M320 140q7-7 13 0q6-7 13 0M262 118q6-6 11 0q5-6 11 0" fill=none stroke="${D}" stroke-width=3 stroke-linecap=round />
+<path d="M0 470Q120 400 260 455T560 430V640H0Z" fill="#5fae98"/><path d="M0 520Q150 455 300 515T560 490V640H0Z" fill="#2f7f70"/>
+${tower(118,.84,D)}${tower(422,.84,D)}<path d="M0 556Q140 530 280 552T560 545V640H0Z" fill="${D}"/></g></svg>`;
+const T=ar?[['SA','جدة','1:00 م'],['GB','لندن','10:00 ص'],['PK','لاهور','3:00 م']]:[['SA','Jeddah','1:00 PM'],['GB','London','10:00 AM'],['PK','Lahore','3:00 PM']];
+n.innerHTML=T.map(r=>`<div class=r><img src="../node_modules/country-flag-icons/3x2/${r[0]}.svg"><span>${r[1]}</span><span>${r[2]}</span></div>`).join('');
+t.innerHTML=ar?'<h1>بين الصلوات</h1><p>حدّد موعد اجتماعك<br>وتجنّب أوقات الصلاة</p><i></i><small>ner0oz.github.io/bayn-alsalawat</small>':'<h1>Bayn Alsalawat</h1><p>Plan your meeting<br>around prayer times</p><i></i><small>ner0oz.github.io/bayn-alsalawat</small>';
+</script>

@@ -20,7 +20,7 @@ Add up to 8 cities, and it looks at every quarter hour of the day, skips each ci
 | `docs/` | The website |
 | `docs/ar/` | The same website with an Arabic link preview |
 | `docs/widget.js` | A box other websites can add with one line |
-| `docs/embed/` | Compact version that can run inside a post on X |
+| `docs/embed/` | Small version for an iframe |
 | `extension/` | Browser extension for Chrome, Edge and Firefox. It asks for no permissions |
 
 To try the extension: open `chrome://extensions` (or `edge://extensions`), turn on Developer mode, choose **Load unpacked** and pick the `extension` folder.

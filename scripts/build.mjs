@@ -35,18 +35,15 @@ const social = `<meta name="description" content="${DESC}">
 <link rel="canonical" href="${SITE}">
 <meta property="og:type" content="website">
 <meta property="og:url" content="${SITE}">
-<meta property="og:title" content="Bayn Alsalawat: plan your meeting around prayer times">
+<meta property="og:title" content="Bayn Alsalawat | Meetings around prayer times">
 <meta property="og:description" content="${DESC}">
-<meta property="og:image" content="${SITE}card.png">
+<meta property="og:image" content="${SITE}banner.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta name="twitter:card" content="player">
-<meta name="twitter:title" content="Bayn Alsalawat: plan your meeting around prayer times">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Bayn Alsalawat | Meetings around prayer times">
 <meta name="twitter:description" content="${DESC}">
-<meta name="twitter:image" content="${SITE}card-square.png">
-<meta name="twitter:player" content="${SITE}embed/">
-<meta name="twitter:player:width" content="480">
-<meta name="twitter:player:height" content="480">
+<meta name="twitter:image" content="${SITE}banner.png">
 `;
 writeFileSync('docs/index.html', `${head('', social)}
 <body>
@@ -111,8 +108,8 @@ writeFileSync('docs/widget/index.html', deeper(readFileSync('docs/index.html', '
 
 // The Arabic page: the same page, but its link preview is in Arabic.
 mkdirSync('docs/ar/embed', { recursive: true });
-const socialAr = social.replaceAll('Bayn Alsalawat: plan your meeting around prayer times', 'بين الصلوات: حدّد موعد اجتماعك وتجنّب أوقات الصلاة').replaceAll(DESC, 'اختر موعدًا يناسب كل المدن بعيدًا عن أوقات صلاة الجميع.')
-  .replaceAll('card.png', 'card-ar.png').replaceAll('card-square.png', 'card-square-ar.png').replaceAll(`"${SITE}"`, `"${SITE}ar/"`).replace(`${SITE}embed/`, `${SITE}ar/embed/`);
+const socialAr = social.replaceAll('Bayn Alsalawat | Meetings around prayer times', 'بين الصلوات | اجتماعات بعيدة عن أوقات الصلاة').replaceAll(DESC, 'اختر موعدًا يناسب كل المدن بعيدًا عن أوقات صلاة الجميع.')
+  .replaceAll('banner.png', 'banner-ar.png').replaceAll(`"${SITE}"`, `"${SITE}ar/"`);
 writeFileSync('docs/ar/index.html', deeper(readFileSync('docs/index.html', 'utf8')).replace(social, socialAr).replace('<html lang="en">', '<html lang="ar" dir="rtl">').replace('<title>Bayn Alsalawat', '<title>بين الصلوات').replace('<body>', '<body data-lang="ar">'));
 writeFileSync('docs/ar/embed/index.html', compact('../../', ' data-lang="ar"', '<meta name="robots" content="noindex">\n'));
 await build({ entryPoints: ['src/widget.js'], minify: true, target: 'es2019', outfile: 'docs/widget.js' });
