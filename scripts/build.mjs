@@ -118,9 +118,15 @@ await build({ entryPoints: ['src/widget.js'], minify: true, target: 'es2019', ou
 rmSync('extension', { recursive: true, force: true }); mkdirSync('extension');
 for (const f of ['app.js', 'style.css', 'icon.svg', 'fonts', 'icon-16.png', 'icon-48.png', 'icon-128.png', 'licenses.txt']) { try { cpSync('docs/' + f, 'extension/' + f, { recursive: true }); } catch { console.log('missing', f); } }
 writeFileSync('extension/popup.html', readFileSync('docs/index.html', 'utf8').replace(social, '').replace('<body>', `<body class="popup" data-site="${SITE}">`));
+// The stores show the name and description in the reader's language.
+const words = { en: ['Bayn Alsalawat: plan meetings around prayer times', 'Bayn Alsalawat', DESC], ar: ['بين الصلوات: حدّد موعد اجتماعك وتجنّب أوقات الصلاة', 'بين الصلوات', 'اختر موعد اجتماع يناسب كل المدن بعيدًا عن أوقات صلاة الجميع.'] };
+for (const [l, [name, short, about]] of Object.entries(words)) {
+  mkdirSync('extension/_locales/' + l, { recursive: true });
+  writeFileSync(`extension/_locales/${l}/messages.json`, JSON.stringify({ name: { message: name }, short: { message: short }, about: { message: about } }, null, 2));
+}
 writeFileSync('extension/manifest.json', JSON.stringify({
-  manifest_version: 3, name: 'Bayn Alsalawat: plan meetings around prayer times', short_name: 'Bayn Alsalawat', version: '1.0.0', description: DESC,
-  action: { default_popup: 'popup.html', default_title: 'Bayn Alsalawat' },
+  manifest_version: 3, name: '__MSG_name__', short_name: '__MSG_short__', version: '1.0.0', description: '__MSG_about__', default_locale: 'en',
+  action: { default_popup: 'popup.html', default_title: '__MSG_short__' },
   icons: { 16: 'icon-16.png', 48: 'icon-48.png', 128: 'icon-128.png' },
   browser_specific_settings: { gecko: { id: 'bayn-alsalawat@ner0oz.github.io', data_collection_permissions: { required: ['none'] } } },
 }, null, 2));

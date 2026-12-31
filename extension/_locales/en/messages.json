@@ -1,0 +1,11 @@
+{
+  "name": {
+    "message": "Bayn Alsalawat: plan meetings around prayer times"
+  },
+  "short": {
+    "message": "Bayn Alsalawat"
+  },
+  "about": {
+    "message": "Pick a meeting time across cities that avoids everyone’s prayer times."
+  }
+}

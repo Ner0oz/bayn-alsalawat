@@ -1,12 +1,13 @@
 {
   "manifest_version": 3,
-  "name": "Bayn Alsalawat: plan meetings around prayer times",
-  "short_name": "Bayn Alsalawat",
+  "name": "__MSG_name__",
+  "short_name": "__MSG_short__",
   "version": "1.0.0",
-  "description": "Pick a meeting time across cities that avoids everyone’s prayer times.",
+  "description": "__MSG_about__",
+  "default_locale": "en",
   "action": {
     "default_popup": "popup.html",
-    "default_title": "Bayn Alsalawat"
+    "default_title": "__MSG_short__"
   },
   "icons": {
     "16": "icon-16.png",
