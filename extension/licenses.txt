@@ -24,7 +24,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ==== city-timezones ====
-MISSING
+MIT License. https://github.com/kevinroberts/city-timezones
 
 ==== country-flag-icons ====
 (The MIT License)
