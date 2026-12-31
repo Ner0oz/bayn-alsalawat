@@ -241,7 +241,7 @@ function drawTime() {
   const range = fmt(first.tz, { hour: 'numeric', minute: '2-digit' }).formatRange(S.start, S.start + S.opt.len * MIN);
   $('#verdict').textContent = `${dayName(first, S.start)}${t.comma} ${t.inCity(range, cname(first))}`;
   setCalendars();
-  history.replaceState(null, '', hash());
+  try { history.replaceState(null, '', hash()); } catch { /* blocked inside some apps */ }
 }
 /** Recalculate. `best` jumps to the top suggestion. */
 function refresh(best) {
@@ -353,7 +353,12 @@ function search(q) {
 }
 function setupSearch() {
   const input = $('#add'), list = $('#hits'); let hits = [], on = 0;
-  const close = () => { list.hidden = true; input.setAttribute('aria-expanded', 'false'); input.removeAttribute('aria-activedescendant'); };
+  let later;
+  const close = () => { clearTimeout(later); list.hidden = true; input.setAttribute('aria-expanded', 'false'); input.removeAttribute('aria-activedescendant'); };
+  // On a phone the keyboard hides the lower half of the screen, so the list keeps to what is left.
+  const screen = window.visualViewport, touch = matchMedia('(pointer: coarse)').matches;
+  const fit = () => { if (screen) list.style.maxHeight = Math.min(320, Math.max(150, screen.offsetTop + screen.height - input.getBoundingClientRect().bottom - 16)) + 'px'; };
+  screen?.addEventListener('resize', () => { if (!list.hidden) fit(); });
   const pick = c => {
     input.value = ''; close();
     S.cities.push(make(c.id)); refresh(true);
@@ -361,7 +366,7 @@ function setupSearch() {
   const draw = () => {
     list.textContent = '';
     if (!input.value.trim()) return close();
-    list.hidden = false; input.setAttribute('aria-expanded', 'true');
+    clearTimeout(later); list.hidden = false; input.setAttribute('aria-expanded', 'true'); fit();
     if (S.cities.length >= MAX) { hits = []; list.append(el('li', 'empty', T().full)); return; }
     if (!hits.length) {
       const q = norm(input.value), have = S.cities.find(c => c.key.some(k => k.startsWith(q)));
@@ -382,7 +387,12 @@ function setupSearch() {
     else if (e.key === 'Enter' && hits[on]) { e.preventDefault(); pick(hits[on]); }
     else if (e.key === 'Escape') close();
   };
-  input.onblur = close; input.onfocus = () => { if (input.value) { hits = search(input.value); draw(); } };
+  // Browsers inside apps such as X can leave the field before the tap on a city arrives, so the list waits a moment.
+  input.onblur = () => { clearTimeout(later); later = setTimeout(close, 300); };
+  input.onfocus = () => {
+    clearTimeout(later);
+    if (touch) setTimeout(() => { input.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 250);
+    if (input.value) { hits = search(input.value); draw(); } };
 }
 
 // ---------- start ----------
