@@ -16,6 +16,8 @@ const HANAFI = new Set(['PK', 'IN', 'BD', 'AF', 'UZ', 'KZ', 'KG', 'TJ', 'TM']);
 const FRI_SAT = ['SA', 'EG', 'JO', 'KW', 'QA', 'BH', 'OM', 'IQ', 'SY', 'YE', 'LY', 'SD', 'DZ', 'BD', 'PS', 'MV', 'IL'];
 const WEEKEND = { ...Object.fromEntries(FRI_SAT.map(c => [c, [5, 6]])), IR: [5], AF: [5], BN: [5, 0] };
 
+/** These places stopped changing their clocks in 2026, and many browsers do not know it yet. Checked with the IANA list 2026f. */
+export const FIXED = { 'Africa/Casablanca': 'Etc/GMT', 'Africa/El_Aaiun': 'Etc/GMT', 'America/Vancouver': 'Etc/GMT+7', 'America/Edmonton': 'Etc/GMT+6', 'America/Inuvik': 'Etc/GMT+6', 'America/Winnipeg': 'Etc/GMT+5' };
 const fmts = {};
 export function parts(tz, ms) {
   const f = fmts[tz] ||= new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric' });
@@ -61,6 +63,11 @@ export function prayerDay(city, y, mo, d, opt) {
   const t = new PrayerTimes(where, new Date(y, mo - 1, d), params);
   const out = { ramadan };
   for (const k of ['sunrise', ...PRAYERS]) out[k] = t[k].getTime();
+  // On the odd summer night in the north the library's Isha comes out hours too early. The night before is right to a minute or two.
+  if (out.isha <= out.maghrib) {
+    const eve = new Date(Date.UTC(y, mo - 1, d - 1));
+    out.isha = prayerDay(city, eve.getUTCFullYear(), eve.getUTCMonth() + 1, eve.getUTCDate(), opt).isha + DAY;
+  }
   if (cache.size > 3000) cache.clear();
   cache.set(key, out);
   return out;

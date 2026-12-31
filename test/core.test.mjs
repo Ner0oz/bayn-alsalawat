@@ -50,6 +50,12 @@ test('times that already passed are not suggested', () => {
   const j = city('jeddah-sa'), now = core.zoned(j.tz, 2027, 1, 4, 14 * 60);
   assert.ok(core.findTimes([j], '2027-01-04', opt, now).picks.every(s => s >= now));
 });
+test('Isha never comes before Maghrib in the northern summer', () => {
+  for (const [id, mo, d] of [['the-hague-nl', 7, 19], ['bristol-gb', 7, 21], ['nefteyugansk-ru', 8, 22]]) {
+    const c = city(id), p = core.prayerDay(c, 2027, mo, d, opt), eve = core.prayerDay(c, 2027, mo, d - 1, opt);
+    assert.ok(Math.abs(p.isha - eve.isha - core.DAY) < 10 * core.MIN, id);
+  }
+});
 if (process.env.SHOW) for (const id of ['jeddah-sa', 'london-gb', 'lahore-pk', 'istanbul-tr', 'new-york-us', 'kuala-lumpur-my', 'cairo-eg']) {
   const c = city(id), p = core.prayerDay(c, 2027, 1, 4, opt);
   console.log(id, ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'].map(k => hm(c, p[k])).join(' '));

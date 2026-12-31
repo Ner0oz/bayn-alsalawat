@@ -1,7 +1,7 @@
 import data from './cities.json';
 import flags from './flags.json';
 import { STR, METHODS, PROVINCES } from './strings.js';
-import { MIN, DAY, parts, isWeekend, weekendDays, methodOf, prayerDay, prayersBetween, check, findTimes } from './core.js';
+import { MIN, DAY, FIXED, parts, isWeekend, weekendDays, methodOf, prayerDay, prayersBetween, check, findTimes } from './core.js';
 import { inject } from '@vercel/analytics';
 
 const $ = s => document.querySelector(s);
@@ -10,7 +10,7 @@ const WIDGET = document.body.dataset.widget !== undefined; // the box on other p
 const SITE = document.body.dataset.site || location.origin + location.pathname.replace(/ar\/$/, '');
 const MAX = 8;
 
-const ALL = data.cities.map(([id, en, iso, prov, lat, lng, z, ar, alias]) => ({ id, en, iso, prov, lat, lng, tz: data.zones[z], ar, alias }));
+const ALL = data.cities.map(([id, en, iso, prov, lat, lng, z, ar, alias]) => ({ id, en, iso, prov, lat, lng, tz: FIXED[data.zones[z]] || data.zones[z], zone: data.zones[z], ar, alias }));
 const byId = new Map(ALL.map(c => [c.id, c]));
 const norm = s => s.normalize('NFD').replace(/[\u0300-\u036f\u064b-\u0652]/g, '').toLowerCase()
   .replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
@@ -35,7 +35,11 @@ if (COUNT_VISITS && location.hostname === 'baynalsalawat.vercel.app') inject({ b
 function homeCity() {
   let tz = 'Asia/Riyadh';
   try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || tz; } catch { /* keep default */ }
-  const same = ALL.filter(c => c.tz === tz), name = tz.split('/').pop().toLowerCase().replace(/_/g, '-');
+  // Browsers disagree on some names: India is Asia/Calcutta in one and Asia/Kolkata in another.
+  const real = z => { try { return new Intl.DateTimeFormat('en', { timeZone: z }).resolvedOptions().timeZone; } catch { return z; } };
+  let same = ALL.filter(c => c.zone === tz);
+  if (!same.length) { const zones = new Set(data.zones.filter(z => real(z) === real(tz))); same = ALL.filter(c => zones.has(c.zone)); }
+  const name = tz.split('/').pop().toLowerCase().replace(/_/g, '-');
   return same.find(c => c.id.startsWith(name + '-')) || same[0] || byId.get('riyadh-sa');
 }
 /** Three cities in three countries: Riyadh, the visitor's own city when their work hours can meet, then others that fit. */
@@ -65,9 +69,9 @@ function readHash() {
   if (/^\d{4}-\d\d-\d\d$/.test(h.get('d')) && !isNaN(Date.parse(h.get('d')))) S.date = h.get('d');
   if ([15, 30, 45, 60, 90, 120].includes(+h.get('l'))) S.opt.len = +h.get('l');
   if ([15, 20, 30, 45, 60].includes(+h.get('k'))) S.opt.keep = +h.get('k');
-  if (h.get('m') in METHODS) S.opt.method = h.get('m');
+  if (Object.hasOwn(METHODS, h.get('m'))) S.opt.method = h.get('m');
   if (['standard', 'hanafi'].includes(h.get('a'))) S.opt.asr = h.get('a');
-  if (STR[h.get('g')]) S.lang = h.get('g');
+  if (Object.hasOwn(STR, h.get('g'))) S.lang = h.get('g');
   const t = +h.get('t') * MIN;
   if (t > 0) S.start = t;
   return true;
@@ -181,7 +185,7 @@ function drawCalendar() {
     b.append(el('small', '', fmt('UTC', { weekday: S.lang === 'ar' ? 'narrow' : 'short' }).format(utc(d))), el('span', '', +d.slice(8)));
     b.dataset.day = d; b.disabled = d < now; b.setAttribute('aria-pressed', d === S.date);
     b.setAttribute('aria-label', fmt('UTC', { weekday: 'long', day: 'numeric', month: 'long' }).format(utc(d)));
-    if (!b.disabled) { const r = findTimes(S.cities, d, S.opt, Date.now()); b.classList.toggle('open', r.strict && !S.cities.some(c => isWeekend(c, r.picks[0]))); }
+    if (!b.disabled) { const r = findTimes(S.cities, d, S.opt, Date.now()); b.disabled = !r.picks.length; b.classList.toggle('open', r.strict && !S.cities.some(c => isWeekend(c, r.picks[0]))); }
     box.append(b);
   }
 }
@@ -255,6 +259,8 @@ function drawTime() {
 /** Recalculate. `best` jumps to the top suggestion. */
 function refresh(best) {
   R = findTimes(S.cities, S.date, S.opt, Date.now());
+  // Just before midnight today has nothing left, so the next day takes over.
+  if (!R.picks.length && best && S.date === today()) { S.date = anchor = plus(S.date, 1); R = findTimes(S.cities, S.date, S.opt); }
   if (!R.picks.length) R = findTimes(S.cities, S.date, S.opt);
   if (best || S.start < R.from || S.start >= R.to) S.start = R.picks[0] ?? R.from + 12 * 60 * MIN;
   drawFixed(); drawCities(); drawCalendar(); drawSlots(); drawTime();
@@ -439,6 +445,11 @@ if (!COMPACT) {
   $('#ics').onclick = saveIcs;
   $('#site').onclick = e => copy(siteCode(), e.currentTarget);
   $('#link').oninput = drawLink;
+  // A one-line field joins the lines of a pasted invitation, which would glue the next word to the link.
+  $('#link').onpaste = e => {
+    const text = e.clipboardData?.getData('text') || '';
+    if (/[\r\n]/.test(text.trim())) { e.preventDefault(); e.target.value = findLink(text) || text.replace(/\s+/g, ' ').trim(); drawLink(); }
+  };
   // Phones and most computers have a share menu. Without one, the main button copies instead.
   const canShare = !!navigator.share && !document.body.classList.contains('popup');
   if (!canShare) { $('#send').dataset.t = 'copyInvite'; $('#copy').hidden = true; $('#wa').hidden = false; }
