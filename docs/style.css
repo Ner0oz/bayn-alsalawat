@@ -79,3 +79,6 @@ body[data-compact] #slots { grid-template-columns: none; grid-auto-flow: column;
 /* Meeting link */
 .meet { margin-bottom: 1rem; } .meet p { margin: .5rem 0 0; } .meet p:empty, .widget .meet { display: none; } #link::placeholder { color: var(--soft); opacity: 1; } #link[aria-invalid=true] { border-color: #e8a08c; }
 #linkNew a { display: inline-block; padding: .4rem 0; margin-inline-start: .75rem; color: var(--ink); }
+
+/* Delete a city */
+.top { display: flex; align-items: center; } .top .line { flex: 1; } .x { flex: none; width: 2.5rem; height: 2.75rem; margin-inline: .25rem -.75rem; display: grid; place-items: center; color: var(--soft); border-radius: .5rem; } .x:hover { color: var(--stop); }

@@ -105,7 +105,17 @@ function drawCities() {
     const row = el('div', 'city'), line = el(COMPACT ? 'div' : 'button', 'line');
     const who = el('span', 'who'); const info = el('span', 'info'); info.append(el('span', 'region'), el('span', 'state')); who.append(el('strong', '', cname(c)), info);
     line.append(flag(c), who, el('span', 'clock'));
-    row.append(line);
+    const top = el('div', 'top'); top.append(line); row.append(top);
+    if (!COMPACT && S.cities.length > 1) {
+      const x = btn('x', '', () => {
+        const i = S.cities.indexOf(c);
+        S.cities = S.cities.filter(o => o !== c); if (openRow === c.id) openRow = null; refresh(true);
+        (document.querySelectorAll('.x')[Math.min(i, S.cities.length - 1)] || $('.line')).focus({ preventScroll: true });
+      });
+      x.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+      x.title = `${t.remove} ${cname(c)}`; x.setAttribute('aria-label', x.title);
+      top.append(x);
+    }
     if (!COMPACT) {
       line.type = 'button';
       const body = details(c); body.id = 'more-' + c.id; body.hidden = openRow !== c.id;
@@ -138,10 +148,9 @@ function details(c) {
   if (c !== first) rows.unshift([t.difference, !gap ? t.same(cname(first)) : gap > 0 ? t.ahead(hours, cname(first)) : t.behind(hours, cname(first))]);
   for (const [k, v] of rows) facts.append(el('dt', '', k), el('dd', '', v));
   body.append(list, facts, hrs);
-  if (S.cities.length > 1) {
+  if (c !== first) {
     const acts = el('div', 'acts');
-    if (c !== S.cities[0]) acts.append(btn('text', t.makeFirst(cname(c)), () => { S.cities = [c, ...S.cities.filter(o => o !== c)]; refresh(true); }));
-    acts.append(btn('text', t.remove, () => { S.cities = S.cities.filter(o => o !== c); openRow = null; refresh(true); }));
+    acts.append(btn('text', t.makeFirst(cname(c)), () => { S.cities = [c, ...S.cities.filter(o => o !== c)]; refresh(true); }));
     body.append(acts);
   }
   return body;
