@@ -75,3 +75,7 @@ body[data-compact] #slots { grid-template-columns: none; grid-auto-flow: column;
 .widget main { padding-block: .5rem 1.25rem; } .widget section { margin-bottom: 1rem; } .widget #calMenu { margin-bottom: 0; }
 
 .brand { display: flex; align-items: center; gap: .6rem; } .brand img { flex: none; border-radius: 7px; }
+
+/* Meeting link */
+.meet { margin-bottom: 1rem; } .meet p { margin: .5rem 0 0; } .meet p:empty, .widget .meet { display: none; } #link::placeholder { color: var(--soft); opacity: 1; } #link[aria-invalid=true] { border-color: #e8a08c; }
+#linkNew a { display: inline-block; padding: .4rem 0; margin-inline-start: .75rem; color: var(--ink); }

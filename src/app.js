@@ -196,6 +196,7 @@ function drawFixed() {
   if (S.cities.some(c => { const p = parts(c.tz, S.start); return prayerDay(c, p.y, p.mo, p.d, S.opt).ramadan; })) notes.push(t.ramadan);
   $('#notes').textContent = notes.join(' ');
   if (COMPACT) return;
+  $('#link').placeholder = t.linkPh; $('#link').setAttribute('aria-label', t.linkPh); if ($('#link').value) drawLink();
   $('#add').placeholder = t.addPh; $('#add').setAttribute('aria-label', t.add);
   $('#date').value = S.date; $('#date').min = today(); $('#len').value = S.opt.len;
   $('#keep').value = S.opt.keep;
@@ -243,13 +244,30 @@ function refresh(best) {
 }
 
 // ---------- sharing ----------
+/** The person's own Zoom, Meet or Teams link. Kept in memory only: it can hold a passcode, so it is never saved or put in our share link. */
+let meeting = '';
+/** Finds the link in what was pasted, even when it is a whole Zoom or Teams invitation. */
+function findLink(text) {
+  const all = (text.match(/https?:\/\/[^\s<>"]+/gi) || []).map(u => u.replace(/[).,،]+$/, ''));
+  const known = /zoom\.(us|com)\/|zoomgov\.com\/|meet\.google\.com\/|teams\.(microsoft|live)\.com\/|webex\.com\//i;
+  const bare = text.trim().match(/^(?:[a-z0-9-]+\.)+[a-z]{2,}\/\S+$/i);
+  return all.find(u => known.test(u)) || all[0] || (bare ? 'https://' + bare[0] : '');
+}
+function drawLink() {
+  const t = T(), typed = $('#link').value.trim();
+  meeting = findLink(typed);
+  $('#linkMsg').textContent = !typed ? '' : meeting ? t.linkOk : t.linkBad;
+  $('#link').setAttribute('aria-invalid', !!typed && !meeting);
+  if (typed) $('#linkNew').hidden = true;
+  setCalendars();
+}
 function message() {
-  const lines = S.cities.map(c => `${cname(c)}: ${time(c, S.start)} – ${time(c, S.start + S.opt.len * MIN)}, ${dayName(c, S.start, { weekday: 'short', month: 'short', day: 'numeric' })}`);
-  return [T().msgTitle, ...lines, link()].join('\n');
+  const lines = S.cities.map(c => `${cname(c)}: ${time(c, S.start)} – ${time(c, S.start + S.opt.len * MIN)}${T().comma} ${dayName(c, S.start, { weekday: 'short', month: 'short', day: 'numeric' })}`);
+  return [T().msgTitle, ...lines, meeting ? `${T().join}: ${meeting}` : link()].join('\n');
 }
 function gcal() {
   const z = ms => new Date(ms).toISOString().replace(/[-:]|\.\d{3}/g, '');
-  return 'https://calendar.google.com/calendar/render?' + new URLSearchParams({ action: 'TEMPLATE', text: T().event, dates: `${z(S.start)}/${z(S.start + S.opt.len * MIN)}`, details: message() });
+  return 'https://calendar.google.com/calendar/render?' + new URLSearchParams({ action: 'TEMPLATE', text: T().event, dates: `${z(S.start)}/${z(S.start + S.opt.len * MIN)}`, details: message(), ...(meeting && { location: meeting }) });
 }
 /** A calendar file, for Apple Calendar and anything else that opens .ics. */
 function ics() {
@@ -257,13 +275,16 @@ function ics() {
   const esc = s => s.replace(/[\\;,]/g, '\\$&').replace(/\n/g, '\\n');
   // Lines may be 75 bytes at most, and an Arabic letter takes two.
   const fold = l => l.match(/.{1,34}/gu).join('\r\n ');
-  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Bayn Alsalawat//EN', 'BEGIN:VEVENT', `UID:${S.start}-${S.cities.map(c => c.id).join('.')}`, `DTSTAMP:${z(Date.now())}`, `DTSTART:${z(S.start)}`, `DTEND:${z(S.start + S.opt.len * MIN)}`, `SUMMARY:${esc(T().event)}`, `DESCRIPTION:${esc(message())}`, 'END:VEVENT', 'END:VCALENDAR'].map(fold).join('\r\n') + '\r\n';
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Bayn Alsalawat//EN', 'BEGIN:VEVENT', `UID:${S.start}-${S.cities.map(c => c.id).join('.')}`, `DTSTAMP:${z(Date.now())}`, `DTSTART:${z(S.start)}`, `DTEND:${z(S.start + S.opt.len * MIN)}`, `SUMMARY:${esc(T().event)}`, `DESCRIPTION:${esc(message())}`, ...(meeting ? [`LOCATION:${esc(meeting)}`, `URL:${meeting}`] : []), 'END:VEVENT', 'END:VCALENDAR'].map(fold).join('\r\n') + '\r\n';
 }
 function setCalendars() {
   $('#gcal').href = gcal();
   // Outlook shows a plus sign as typed, so spaces are sent as %20.
-  const q = new URLSearchParams({ path: '/calendar/action/compose', rru: 'addevent', subject: T().event, startdt: new Date(S.start).toISOString().replace('.000', ''), enddt: new Date(S.start + S.opt.len * MIN).toISOString().replace('.000', ''), body: message().replace(/\n/g, '<br>') }).toString().replace(/\+/g, '%20');
+  const q = new URLSearchParams({ path: '/calendar/action/compose', rru: 'addevent', subject: T().event, startdt: new Date(S.start).toISOString().replace('.000', ''), enddt: new Date(S.start + S.opt.len * MIN).toISOString().replace('.000', ''), body: message().replace(/\n/g, '<br>'), ...(meeting && { location: meeting }) }).toString().replace(/\+/g, '%20');
   $('#outlook').href = 'https://outlook.live.com/calendar/0/deeplink/compose?' + q;
+  // Teams wants the time zone written as an offset.
+  const at = ms => new Date(ms).toISOString().replace('.000Z', '+00:00');
+  $('#teams').href = 'https://teams.microsoft.com/l/meeting/new?' + new URLSearchParams({ subject: T().event, startTime: at(S.start), endTime: at(S.start + S.opt.len * MIN) }).toString().replace(/\+/g, '%20');
   $('#office').href = 'https://outlook.office.com/calendar/0/deeplink/compose?' + q;
 }
 function saveIcs() {
@@ -384,7 +405,10 @@ if (!COMPACT) {
   $('#cal').onclick = e => { const m = $('#calMenu'); m.hidden = !m.hidden; e.currentTarget.setAttribute('aria-expanded', !m.hidden); };
   $('#ics').onclick = saveIcs;
   $('#site').onclick = e => copy(siteCode(), e.currentTarget);
+  $('#link').oninput = drawLink;
+  $('#link').onfocus = () => { if (!$('#link').value.trim()) $('#linkNew').hidden = false; };
   $('#copy').onclick = e => {
+    if ($('#link').value.trim() && !meeting) return $('#link').focus();
     if (!WIDGET) return copy(message(), e.currentTarget);
     $('#calMenu').hidden = false; $('#picked').hidden = false;
     parent.postMessage({ meeting: 'pick', detail: { start: new Date(S.start).toISOString(), end: new Date(S.start + S.opt.len * MIN).toISOString(), minutes: S.opt.len, text: message().split('\n').slice(0, -1).join('\n'), cities: S.cities.map(c => ({ id: c.id, name: cname(c), time: time(c, S.start) })) } }, '*');

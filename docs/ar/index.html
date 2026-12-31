@@ -46,6 +46,11 @@
     <p id="notes" role="status"></p>
   </section>
   <p id="verdict" class="sr" aria-live="polite"></p>
+  <div class="meet">
+    <input id="link" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="linkMsg">
+    <p id="linkMsg" class="hint" role="status"></p>
+    <p id="linkNew" class="hint" hidden><span data-t="linkNew"></span> <a href="https://meet.google.com/" target="_blank" rel="noopener">Google Meet</a><a href="https://zoom.us/meeting/schedule" target="_blank" rel="noopener">Zoom</a><a id="teams" target="_blank" rel="noopener">Teams</a></p>
+  </div>
   <button id="copy" class="btn main" type="button" data-t="copy"></button>
   <textarea id="fallback" readonly hidden></textarea>
   <div class="links"><button id="share" class="text" type="button" data-t="share"></button><button id="cal" class="text" type="button" aria-expanded="false" aria-controls="calMenu" data-t="cal"></button></div>
