@@ -212,10 +212,9 @@ function drawFixed() {
   if (COMPACT) return;
   $('#link').placeholder = t.linkPh; $('#link').setAttribute('aria-label', t.linkPh); if ($('#link').value) drawLink();
   $('#add').placeholder = t.addPh; $('#add').setAttribute('aria-label', t.add);
-  $('#date').value = S.date; $('#date').min = today(); $('#len').value = S.opt.len;
+  $('#date').value = S.date; $('#date').min = today(); for (const b of document.querySelectorAll('#len button')) { b.setAttribute('aria-pressed', +b.value === S.opt.len); b.setAttribute('aria-label', t.mins(+b.value)); }
   $('#keep').value = S.opt.keep;
-  for (const id of ['#len', '#keep']) for (const o of $(id).options) o.textContent = t.mins(o.value);
-  $('#len').setAttribute('aria-label', t.length);
+  for (const o of $('#keep').options) o.textContent = t.mins(o.value);
   fill($('#method'), [['auto', t.methodAuto], ...Object.entries(METHODS).map(([k, v]) => [k, v[S.lang === 'ar' ? 1 : 0]])], S.opt.method);
   fill($('#asr'), [['auto', t.asrAuto], ['standard', t.asrStd], ['hanafi', t.asrHan]], S.opt.asr);
 }
@@ -241,7 +240,7 @@ function drawTime() {
       : v.state !== 'free' ? t[v.state] : t.next(t.prayers[next.name], time(c, next.start));
   });
   if (WIDGET && drawTime.last !== S.start) { $('#calMenu').hidden = true; $('#picked').hidden = true; drawTime.last = S.start; }
-  for (const b of document.querySelectorAll('.slot')) b.setAttribute('aria-pressed', +b.dataset.at === S.start);
+  for (const b of document.querySelectorAll('#slots .slot')) b.setAttribute('aria-pressed', +b.dataset.at === S.start);
   if (COMPACT) { $('#open').href = link(); return; }
   const range = fmt(first.tz, { hour: 'numeric', minute: '2-digit' }).formatRange(S.start, S.start + S.opt.len * MIN);
   $('#verdict').textContent = `${dayName(first, S.start)}${t.comma} ${t.inCity(range, cname(first))}`;
@@ -422,7 +421,7 @@ $('#lang').onclick = () => { S.lang = S.lang === 'ar' ? 'en' : 'ar'; store.set('
 if (!COMPACT) {
   setupSearch();
   $('#date').onchange = e => { if (e.target.value >= today()) pickDay(e.target.value); else e.target.value = S.date; };
-  $('#len').onchange = e => { S.opt.len = +e.target.value; refresh(true); };
+  $('#len').onclick = e => { const b = e.target.closest('button'); if (b) { S.opt.len = +b.value; refresh(true); } };
   $('#keep').onchange = e => { S.opt.keep = +e.target.value; refresh(true); };
   $('#method').onchange = e => { S.opt.method = e.target.value; refresh(true); };
   $('#asr').onchange = e => { S.opt.asr = e.target.value; refresh(true); };

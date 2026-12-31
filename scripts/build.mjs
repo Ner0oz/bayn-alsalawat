@@ -10,13 +10,17 @@ await bundle('docs/app.js', true);
 
 const DESC = 'Pick a meeting time across cities that avoids everyone’s prayer times.';
 const chev = d => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
-const len = `<select id="len">${[15, 30, 45, 60, 90, 120].map(n => `<option value="${n}">${n}</option>`).join('')}</select>`;
+const len = `<section>
+    <div class="bar"><h2 id="lenName" data-t="length">Meeting length in minutes</h2></div>
+    <div id="len" role="group" aria-labelledby="lenName">${[15, 30, 45, 60, 90, 120].map(n => `<button class="slot" type="button" value="${n}">${n}</button>`).join('')}</div>
+  </section>`;
 const calendar = extra => `<section>
     <div class="bar"><h2 id="month"></h2><button id="prev" class="nav" type="button">${chev('M15 5l-7 7 7 7')}</button><button id="nextp" class="nav" type="button">${chev('M9 5l7 7-7 7')}</button></div>
     <div id="days"></div>
   </section>
+  ${extra}
   <section>
-    <div class="bar"><h2 id="slotsZone"></h2>${extra}</div>
+    <div class="bar"><h2 id="slotsZone"></h2></div>
     <div id="slots"></div>
     <p id="notes" role="status"></p>
   </section>`;

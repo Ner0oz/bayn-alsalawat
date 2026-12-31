@@ -2,7 +2,7 @@ export const STR = {
   en: {
     name: 'Bayn Alsalawat', other: 'العربية',
     prayers: { fajr: 'Fajr', dhuhr: 'Dhuhr', asr: 'Asr', maghrib: 'Maghrib', isha: 'Isha', jumuah: 'Jumuah', iftar: 'Maghrib (iftar)' },
-    title: 'Plan your meeting around prayer times', clear: 'These times avoid every prayer and fit everyone’s work hours.', date: 'Jump to a date', length: 'Meeting length',
+    title: 'Plan your meeting around prayer times', clear: 'These times avoid every prayer and fit everyone’s work hours.', date: 'Jump to a date', length: 'Meeting length in minutes',
     comma: ',', timesIn: c => `Times in ${c}`,
     next: (p, t) => `${p} at ${t}`, difference: 'Time difference', same: c => `Same time as ${c}`, ahead: (h, c) => `${h} ahead of ${c}`, behind: (h, c) => `${h} behind ${c}`, weekendIs: 'Weekend',
     during: (p, t) => `During ${p}, ${t}`, before: 'Before work', after: 'After work',
@@ -26,7 +26,7 @@ export const STR = {
   ar: {
     name: 'بين الصلوات', other: 'English',
     prayers: { fajr: 'الفجر', dhuhr: 'الظهر', asr: 'العصر', maghrib: 'المغرب', isha: 'العشاء', jumuah: 'الجمعة', iftar: 'المغرب (الإفطار)' },
-    title: 'حدّد موعد اجتماعك وتجنّب أوقات الصلاة', clear: 'أوقات بعيدة عن كل الصلوات وضمن دوام الجميع.', date: 'انتقل إلى تاريخ', length: 'مدة الاجتماع',
+    title: 'حدّد موعد اجتماعك وتجنّب أوقات الصلاة', clear: 'أوقات بعيدة عن كل الصلوات وضمن دوام الجميع.', date: 'انتقل إلى تاريخ', length: 'مدة الاجتماع بالدقائق',
     comma: '،', timesIn: c => `بتوقيت ${c}`,
     next: (p, t) => `${p} ${t}`, difference: 'فرق التوقيت', same: c => `نفس توقيت ${c}`, ahead: (h, c) => `متقدمة ${h} عن ${c}`, behind: (h, c) => `متأخرة ${h} عن ${c}`, weekendIs: 'عطلة الأسبوع',
     during: (p, t) => `وقت ${p}، ${t}`, before: 'قبل الدوام', after: 'بعد الدوام',

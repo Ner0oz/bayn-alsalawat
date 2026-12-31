@@ -48,6 +48,7 @@ select, input { min-height: 2.75rem; width: 100%; padding: .4rem .7rem; font-siz
 .day span { width: 2.5rem; height: 2.5rem; border-radius: 50%; display: grid; place-items: center; }
 .day.open span { color: var(--ink); font-weight: 600; } .day:hover:enabled:not([aria-pressed=true]) span { background: var(--hover); } .day:disabled { opacity: .45; cursor: default; }
 .day[aria-pressed=true] span { background: var(--go); color: var(--go-ink); }
+#len { display: grid; grid-template-columns: repeat(6, 1fr); gap: .35rem; }
 #slots { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; } #slots p, #slots .text { grid-column: 1 / -1; }
 .slot { min-height: 2.75rem; border: 1px solid var(--line); border-radius: .5rem; font-variant-numeric: tabular-nums; } .slot:hover { border-color: var(--go); }
 .slot[aria-pressed=true] { background: var(--go); border-color: var(--go); color: var(--go-ink); }
